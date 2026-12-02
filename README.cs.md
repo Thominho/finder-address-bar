@@ -12,81 +12,69 @@ Napíšete nebo vložíte cestu, stisknete Enter a okno na ni přejde.
 
 [English](README.md) · **Čeština**
 
-<img src="docs/subfolders.gif" alt="Adresní řádek v okně Finderu: › za složkou nabídne její podsložky a výběrem do nich přejdete" width="760">
+</div>
 
 <br>
 
-</div>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/subfolders-dark.gif">
+    <img src="docs/subfolders-light.gif" alt="Adresní řádek v okně Finderu: › za složkou nabídne její podsložky a výběrem do nich přejdete">
+  </picture>
+</p>
+
+## Instalace
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/Thominho/finder-address-bar/main/install.sh | bash
 ```
 
-<sub>Vložte do Terminálu a stiskněte Enter. Aplikace se uloží do složky Aplikace, spustí se a dál se aktualizuje sama. [Další způsoby instalace](#instalace)</sub>
+Vložte do Terminálu a stiskněte Enter. Aplikace se uloží do složky Aplikace, spustí se a dál se aktualizuje sama. Chcete ji raději stáhnout nebo sestavit sami? Viz [další způsoby instalace](#další-způsoby-instalace).
 
 ## K čemu to je
 
 Finder ukáže, kde jste, ale nedovolí jednoduše napsat, kam chcete. Vestavěné *Přejít do složky* (⇧⌘G) je dialog, který musíte pokaždé otevřít, a řádek cesty dole v okně se nedá upravovat. Kdo přešel z Windows nebo celý den kopíruje cesty z terminálu, chatu a dokumentace, tomu adresní řádek chybí.
 
-## Ukázky
-
-**Napište nebo vložte cestu.** Při psaní se nabízejí návrhy; <kbd>Tab</kbd> nebo kliknutí doplní, <kbd>Enter</kbd> přejde.
-
-<img src="docs/typing.gif" alt="⌘L, napsat in, vybrat Invoices 2026 z návrhů" width="760">
-
-**Přetáhněte soubory na složku v cestě** a přesunou se do ní, stejně jako na řádku cesty Finderu.
-
-<img src="docs/drop.gif" alt="Přetažení old-banner.png na Projects v adresním řádku ho tam přesune" width="760">
-
 ## Co umí
-
-<table>
-<tr>
-<td width="50%" valign="top">
 
 ### Napište, kam chcete
 
-<kbd>⌘</kbd> <kbd>L</kbd> nebo kliknutí do prázdného místa v řádku, pak napište nebo vložte cestu a stiskněte <kbd>Enter</kbd>.
+Stiskněte <kbd>⌘</kbd> <kbd>L</kbd> nebo klikněte do prázdného místa v řádku a napište nebo vložte cestu. Při psaní se nabízejí návrhy; <kbd>Tab</kbd> nebo kliknutí doplní, <kbd>Enter</kbd> přejde.
 
-- Nabízí naposledy zadané cesty a odpovídající složky; <kbd>Tab</kbd> doplňuje.
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/typing-dark.gif">
+    <img src="docs/typing-light.gif" alt="⌘L, napsat in, vybrat Invoices 2026 z návrhů">
+  </picture>
+</p>
+
 - Rozumí `~`, `..`, `file://`, cestám v uvozovkách i `Moje\ složka` ze shellu.
 - Diakritika není potřeba: `ucetnictvi` najde `Účetnictví`.
 - Soubory se otevřou ve své aplikaci, aplikace se spustí, `\\server\sdileni` se otevře jako `smb://`, webové adresy v prohlížeči.
 
-</td>
-<td width="50%" valign="top">
-
 ### Proklikejte se cestou
 
-Cesta se ukazuje jako názvy složek. Kliknutím do složky přejdete.
-
-- **›** za složkou nabídne její podsložky, jako v Průzkumníku Windows.
-- **…** na začátku nabídne složky, které se nevešly.
-- <kbd>⌘</kbd>-klik nebo kliknutí prostředním tlačítkem otevře složku v novém okně.
-
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
+Cesta se ukazuje jako názvy složek; kliknutím do složky přejdete. **›** za složkou nabídne její podsložky, jako v Průzkumníku Windows, a **…** na začátku nabídne složky, které se nevešly. <kbd>⌘</kbd>-klik nebo kliknutí prostředním tlačítkem otevře složku v novém okně.
 
 ### Práce se složkami
 
-- Pravým tlačítkem na název složky: otevřít v novém okně, v terminálu nebo ve VS Code, případně zkopírovat cestu.
-- Soubory přetažené na název složky se do ní přesunou; s <kbd>⌥</kbd> zkopírují.
-- Napište `cmd` nebo `terminal` a ve složce se otevře terminál, `code` otevře VS Code.
+Soubory přetažené na název složky se do ní přesunou, stejně jako na řádku cesty Finderu. S <kbd>⌥</kbd> se místo toho zkopírují.
 
-</td>
-<td width="50%" valign="top">
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/drop-dark.gif">
+    <img src="docs/drop-light.gif" alt="Přetažení old-banner.png na Projects v adresním řádku ho tam přesune">
+  </picture>
+</p>
+
+- Pravým tlačítkem na název složky ji otevřete v novém okně, v terminálu nebo ve VS Code, případně zkopírujete její cestu.
+- Napište `cmd` nebo `terminal` a v aktuální složce se otevře terminál, `code` otevře VS Code.
 
 ### Nepřekáží
 
 - Každé okno má vlastní řádek, který se s oknem přesouvá a mění velikost.
 - Žádná injektáž kódu, SIP zůstává zapnutá. Jediné oprávnění je *Automatizace → Finder*; žádné Zpřístupnění ani Nahrávání obrazovky.
 - Česky i anglicky, aktualizuje se sama z vydání tohoto repozitáře.
-
-</td>
-</tr>
-</table>
 
 ## Ovládání
 
@@ -111,9 +99,9 @@ Ikona v řádku nabídek nabízí umístění (pod panelem nástrojů, nebo dole
 
 macOS 13 nebo novější, Apple silicon i Intel. Vyvíjeno a zkoušeno jen na macOS 26 (Tahoe); na jiných verzích může řádek sedět o pár bodů vedle, viz [Doladění](#doladění).
 
-## Instalace
+## Další způsoby instalace
 
-**Jedním příkazem** (nahoře) je to nejjednodušší: nic se nesestavuje, Xcode není potřeba a macOS aplikaci neblokuje.
+[Jeden příkaz](#instalace) nahoře je nejjednodušší: nic se nesestavuje, Xcode není potřeba a macOS aplikaci neblokuje.
 
 <details>
 <summary><b>Raději stáhnout aplikaci</b></summary>

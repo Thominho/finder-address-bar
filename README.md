@@ -12,81 +12,69 @@ Type or paste a path, press Enter, and the window goes there.
 
 **English** · [Čeština](README.cs.md)
 
-<img src="docs/subfolders.gif" alt="The address bar in a Finder window: the › after a folder lists its subfolders, and picking one goes there" width="760">
+</div>
 
 <br>
 
-</div>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/subfolders-dark.gif">
+    <img src="docs/subfolders-light.gif" alt="The address bar in a Finder window: the › after a folder lists its subfolders, and picking one goes there">
+  </picture>
+</p>
+
+## Install
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/Thominho/finder-address-bar/main/install.sh | bash
 ```
 
-<sub>Paste into Terminal and press Enter. The app lands in Applications, starts, and from then on updates itself. [Other ways to install](#install)</sub>
+Paste into Terminal and press Enter. The app lands in Applications, starts, and from then on updates itself. Prefer to download it or build it yourself? See [other ways to install](#other-ways-to-install).
 
 ## Why
 
 Finder shows you where you are, but it does not let you simply type where you want to go. The built-in *Go to Folder* (⇧⌘G) is a dialog you have to open every time, and the path bar at the bottom of the window is read-only. If you come from Windows, or you copy paths from a terminal, a chat or documentation all day, you miss the address bar.
 
-## In action
-
-**Type or paste a path.** Suggestions show up as you type; <kbd>Tab</kbd> or a click completes, <kbd>Enter</kbd> goes there.
-
-<img src="docs/typing.gif" alt="⌘L, typing in, picking Invoices 2026 from the suggestions" width="760">
-
-**Drop files on a folder in the path** to move them there, like on Finder's own path bar.
-
-<img src="docs/drop.gif" alt="Dragging old-banner.png onto Projects in the address bar moves it there" width="760">
-
 ## What it does
-
-<table>
-<tr>
-<td width="50%" valign="top">
 
 ### Type where you want to go
 
-<kbd>⌘</kbd> <kbd>L</kbd> or a click on empty space in the bar, then type or paste a path and press <kbd>Enter</kbd>.
+Press <kbd>⌘</kbd> <kbd>L</kbd> or click empty space in the bar, then type or paste a path. Suggestions show up as you type; <kbd>Tab</kbd> or a click completes, <kbd>Enter</kbd> goes there.
 
-- Suggests recent paths and matching folders; <kbd>Tab</kbd> completes.
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/typing-dark.gif">
+    <img src="docs/typing-light.gif" alt="⌘L, typing in, picking Invoices 2026 from the suggestions">
+  </picture>
+</p>
+
 - Understands `~`, `..`, `file://`, quoted paths and `My\ Folder` from the shell.
 - No diacritics needed: `ucetnictvi` finds `Účetnictví`.
 - Files open in their app, apps start, `\\server\share` opens as `smb://`, web addresses open in the browser.
 
-</td>
-<td width="50%" valign="top">
-
 ### Click through the path
 
-The path shows as folder names. Click one to go there.
-
-- **›** after a folder lists its subfolders, like in Windows Explorer.
-- **…** at the start lists the folders that do not fit.
-- <kbd>⌘</kbd>-click or a middle click opens a folder in a new window.
-
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
+The path shows as folder names; click one to go there. The **›** after a folder lists its subfolders, like in Windows Explorer, and the **…** at the start lists the folders that do not fit. <kbd>⌘</kbd>-click or a middle click opens a folder in a new window.
 
 ### Work with folders
 
-- Right-click a folder name: open it in a new window, the terminal or VS Code, or copy its path.
-- Drop files on a folder name to move them there; <kbd>⌥</kbd> copies.
-- Type `cmd` or `terminal` to open the terminal in the folder, `code` for VS Code.
+Drop files on a folder name to move them there, like on Finder's own path bar. Hold <kbd>⌥</kbd> to copy instead.
 
-</td>
-<td width="50%" valign="top">
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/drop-dark.gif">
+    <img src="docs/drop-light.gif" alt="Dragging old-banner.png onto Projects in the address bar moves it there">
+  </picture>
+</p>
+
+- Right-click a folder name to open it in a new window, the terminal or VS Code, or to copy its path.
+- Type `cmd` or `terminal` to open the terminal in the current folder, `code` for VS Code.
 
 ### Stays out of the way
 
 - One bar per window, following it as you move or resize it.
 - No code injection, SIP stays on. The only permission is *Automation → Finder*; no Accessibility, no Screen Recording.
 - English and Czech, updates itself from this repository's releases.
-
-</td>
-</tr>
-</table>
 
 ## Keys and clicks
 
@@ -111,9 +99,9 @@ The menu bar icon has the placement (below the toolbar, or at the bottom over Fi
 
 macOS 13 or later, Apple silicon or Intel. Developed and tested on macOS 26 (Tahoe) only; on other versions the bar may sit a few points off, see [Tuning](#tuning).
 
-## Install
+## Other ways to install
 
-**One command** (above) is the easiest way: nothing to build, no Xcode, and macOS does not block the app.
+The [one command](#install) above is the easiest way: nothing to build, no Xcode, and macOS does not block the app.
 
 <details>
 <summary><b>Download the app instead</b></summary>
