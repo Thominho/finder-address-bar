@@ -2,6 +2,14 @@
 
 English first, then Czech. / Nejdřív anglicky, pak česky.
 
+## v1.4.1
+
+- Dropping files on a folder name no longer takes the keyboard away from Finder.
+
+Česky:
+
+- Přetažení souborů na název složky už Finderu nebere klávesnici.
+
 ## v1.4.0
 
 - **Subfolders from the path:** the › after a folder lists its subfolders, like in Windows Explorer. The … at the start lists the folders that do not fit.

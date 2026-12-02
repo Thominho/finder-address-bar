@@ -1739,18 +1739,26 @@ final class Controller: NSObject {
             alert.addButton(withTitle: L10n.text("Cancel", "Zrušit"))
             NSApp.activate(ignoringOtherApps: true)
             let answer = alert.runModal()
-            if let finderPID { NSRunningApplication(processIdentifier: finderPID)?.activate(options: []) }
+            giveFocusBackToFinder()
             switch answer {
             case .alertFirstButtonReturn: replacing = true
             case .alertSecondButtonReturn where canSkip: chosen = paths.filter { !clashes.contains($0) }
             default: return
             }
         }
+        // a drop on the bar makes this app active, and Finder would lose the keyboard
+        after(0.2) { [weak self] in self?.giveFocusBackToFinder() }
         guard !chosen.isEmpty else { return }
         bridge.transfer(chosen, to: folder, copy: copy, replacing: replacing) { [weak self] ok in
             if !ok { NSSound.beep() }
+            self?.giveFocusBackToFinder()
             self?.poll()
         }
+    }
+
+    private func giveFocusBackToFinder() {
+        guard NSApp.isActive, let finderPID else { return }
+        NSRunningApplication(processIdentifier: finderPID)?.activate(options: [])
     }
 
     var isEditing: Bool { bars.values.contains { $0.isEditing } }
