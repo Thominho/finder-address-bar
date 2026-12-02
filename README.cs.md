@@ -1,79 +1,133 @@
-# Adresní řádek pro Finder (macOS)
+<div align="center">
+
+# Adresní řádek pro Finder
+
+**Editovatelný adresní řádek z Průzkumníka Windows v každém okně Finderu na macOS.**<br>
+Napíšete nebo vložíte cestu, stisknete Enter a okno na ni přejde.
+
+[![Poslední vydání](https://img.shields.io/github/v/release/Thominho/finder-address-bar?label=vyd%C3%A1n%C3%AD&color=0a84ff)](https://github.com/Thominho/finder-address-bar/releases/latest)
+[![Stažení](https://img.shields.io/github/downloads/Thominho/finder-address-bar/total?label=sta%C5%BEen%C3%AD&color=34c759)](https://github.com/Thominho/finder-address-bar/releases)
+[![macOS 13 nebo novější](https://img.shields.io/badge/macOS-13%2B-555?logo=apple&logoColor=white)](#požadavky)
+[![Licence MIT](https://img.shields.io/github/license/Thominho/finder-address-bar?label=licence&color=555)](LICENSE)
 
 [English](README.md) · **Čeština**
 
-**Editovatelný adresní řádek pro Finder v macOS**, jaký znáte z Průzkumníka ve Windows. Každé okno Finderu dostane pod panelem nástrojů řádek s celou cestou k aktuální složce. Kliknete do něj, napíšete nebo vložíte cestu, stisknete Enter a okno na ni přejde.
+<img src="docs/subfolders.gif" alt="Adresní řádek v okně Finderu: › za složkou nabídne její podsložky a výběrem do nich přejdete" width="760">
 
-![Okno Finderu s adresním řádkem pod panelem nástrojů](docs/screenshot.png)
+<br>
 
-> ⭐ **Pokud vám to usnadnilo práci, budeme rádi za hvězdičku.** Jinak se nedozvíme, že to někomu k něčemu je.
-
-## K čemu to je
-
-Finder ukáže, kde jste, ale nedovolí jednoduše napsat, kam chcete. Vestavěné *Přejít do složky* (⇧⌘G) je dialog, který musíte pokaždé otevřít, a řádek cesty dole v okně se nedá upravovat. Kdo přešel z Windows nebo celý den kopíruje cesty z terminálu, chatu a dokumentace, tomu adresní řádek chybí.
-
-## Co umí
-
-- Cesta každého okna Finderu je pořád vidět, jako názvy složek, na které jde kliknout a přejít do nich.
-- **›** za složkou nabídne její podsložky, jako v Průzkumníku Windows; výběrem do ní přejdete.
-- Pravým tlačítkem na název složky (nebo do prázdného místa v řádku) ji otevřete v novém okně nebo v terminálu, případně zkopírujete její cestu. **⌘-klik** nebo kliknutí prostředním tlačítkem otevře složku v novém okně.
-- Soubory přetažené na název složky se do ní přesunou, stejně jako na řádku cesty Finderu. S **⌥** se zkopírují; na jiný disk se kopírují, pokud nedržíte **⌘**.
-- **⌘L** nebo **⌃L** (nebo kliknutí do prázdného místa v řádku) umožní cestu napsat nebo vložit; **Enter** na ni přejde.
-- Při psaní se pod řádkem nabízejí naposledy zadané cesty a odpovídající složky. **Tab** doplňuje názvy složek, **Esc** úpravu zruší.
-- Rozumí `~`, relativním cestám (`..`, `podslozka`), adresám `file://`, cestám v uvozovkách i cestám zapsaným pro shell (`Moje\ složka`).
-- Názvy složek se hledají i bez diakritiky: `ucetnictvi` najde `Účetnictví`, v návrzích, s **Tabem** i s **Enterem**.
-- Napište `cmd` nebo `terminal` a ve složce se otevře terminál, jako `cmd` v Průzkumníku Windows; `code` ji otevře ve VS Code.
-- Cesta k souboru ho otevře ve výchozí aplikaci, cesta k aplikaci ji spustí.
-- Síťové cesty z Windows (`\\server\sdileni`) se otevřou jako `smb://server/sdileni`.
-- Webové adresy se otevřou v prohlížeči: cokoli, co začíná `https://` nebo `http://`, a také `www.…` nebo běžná doména jako `seznam.cz`, pokud neexistuje soubor toho jména. Jiné adresy (`smb://`, `mailto:` …) se otevřou v aplikaci, která je obsluhuje.
-- Každé okno má vlastní řádek, který se s oknem přesouvá a mění velikost.
-- Ikona v řádku nabídek nabízí umístění (pod panelem nástrojů, nebo dole místo řádku cesty Finderu), jemný posun, spouštění po přihlášení, aktualizace a ukončení.
-- Sama se aktualizuje z vydání tohoto projektu, viz [Aktualizace](#aktualizace).
-- Rozhraní je česky a anglicky.
-- Žádná injektáž kódu, ochrana SIP zůstává zapnutá a není potřeba oprávnění Zpřístupnění ani Nahrávání obrazovky. Jediné oprávnění je *Automatizace → Finder*.
-
-## Ovládání
-
-| Co udělat | K čemu |
-| --- | --- |
-| **⌘L** nebo **⌃L** | psát do řádku předního okna Finderu (funguje, když je aktivní Finder) |
-| Kliknout na název složky | přejít do té složky |
-| Kliknout na **›** za složkou | vybrat některou z jejích podsložek |
-| Pravým tlačítkem na název složky | otevřít ji v novém okně nebo v terminálu, zkopírovat cestu |
-| **⌘-klik** na název složky | otevřít ji v novém okně |
-| Přetáhnout soubory na název složky | přesunout je tam (s **⌥** zkopírovat) |
-| Napsat `cmd`, `terminal` nebo `code` | otevřít složku v terminálu nebo ve VS Code |
-| Kliknout do prázdného místa v řádku | napsat cestu; celá cesta se označí |
-| **Enter** | přejít do složky, otevřít soubor nebo webovou adresu |
-| **Tab** | doplnit název složky |
-| **↓** **↑** | procházet návrhy (naposledy zadané cesty a odpovídající složky) |
-| **Esc** | zavřít návrhy; podruhé ukončit psaní |
-
-## Požadavky
-
-- macOS 13 nebo novější, Apple silicon i Intel. Vyvíjeno a zkoušeno jen na macOS 26 (Tahoe); na jiných verzích může řádek sedět o pár bodů vedle, viz [Doladění](#doladění).
-
-## Instalace
-
-### Nejjednodušeji: jedním příkazem
-
-Otevřete **Terminál** (stiskněte ⌘Mezerník, napište `Terminál`, stiskněte Enter), vložte tento řádek a stiskněte Enter:
+</div>
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/Thominho/finder-address-bar/main/install.sh | bash
 ```
 
-Příkaz aplikaci stáhne, uloží do složky Aplikace a spustí. Nic se nesestavuje a Xcode není potřeba. Od verze 1.2 se aplikace aktualizuje sama, takže to stačí udělat jednou.
+<sub>Vložte do Terminálu a stiskněte Enter. Aplikace se uloží do složky Aplikace, spustí se a dál se aktualizuje sama. [Další způsoby instalace](#instalace)</sub>
 
-### Stažení
+## K čemu to je
+
+Finder ukáže, kde jste, ale nedovolí jednoduše napsat, kam chcete. Vestavěné *Přejít do složky* (⇧⌘G) je dialog, který musíte pokaždé otevřít, a řádek cesty dole v okně se nedá upravovat. Kdo přešel z Windows nebo celý den kopíruje cesty z terminálu, chatu a dokumentace, tomu adresní řádek chybí.
+
+## Ukázky
+
+**Napište nebo vložte cestu.** Při psaní se nabízejí návrhy; <kbd>Tab</kbd> nebo kliknutí doplní, <kbd>Enter</kbd> přejde.
+
+<img src="docs/typing.gif" alt="⌘L, napsat in, vybrat Invoices 2026 z návrhů" width="760">
+
+**Přetáhněte soubory na složku v cestě** a přesunou se do ní, stejně jako na řádku cesty Finderu.
+
+<img src="docs/drop.gif" alt="Přetažení old-banner.png na Projects v adresním řádku ho tam přesune" width="760">
+
+## Co umí
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+### Napište, kam chcete
+
+<kbd>⌘</kbd> <kbd>L</kbd> nebo kliknutí do prázdného místa v řádku, pak napište nebo vložte cestu a stiskněte <kbd>Enter</kbd>.
+
+- Nabízí naposledy zadané cesty a odpovídající složky; <kbd>Tab</kbd> doplňuje.
+- Rozumí `~`, `..`, `file://`, cestám v uvozovkách i `Moje\ složka` ze shellu.
+- Diakritika není potřeba: `ucetnictvi` najde `Účetnictví`.
+- Soubory se otevřou ve své aplikaci, aplikace se spustí, `\\server\sdileni` se otevře jako `smb://`, webové adresy v prohlížeči.
+
+</td>
+<td width="50%" valign="top">
+
+### Proklikejte se cestou
+
+Cesta se ukazuje jako názvy složek. Kliknutím do složky přejdete.
+
+- **›** za složkou nabídne její podsložky, jako v Průzkumníku Windows.
+- **…** na začátku nabídne složky, které se nevešly.
+- <kbd>⌘</kbd>-klik nebo kliknutí prostředním tlačítkem otevře složku v novém okně.
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+### Práce se složkami
+
+- Pravým tlačítkem na název složky: otevřít v novém okně, v terminálu nebo ve VS Code, případně zkopírovat cestu.
+- Soubory přetažené na název složky se do ní přesunou; s <kbd>⌥</kbd> zkopírují.
+- Napište `cmd` nebo `terminal` a ve složce se otevře terminál, `code` otevře VS Code.
+
+</td>
+<td width="50%" valign="top">
+
+### Nepřekáží
+
+- Každé okno má vlastní řádek, který se s oknem přesouvá a mění velikost.
+- Žádná injektáž kódu, SIP zůstává zapnutá. Jediné oprávnění je *Automatizace → Finder*; žádné Zpřístupnění ani Nahrávání obrazovky.
+- Česky i anglicky, aktualizuje se sama z vydání tohoto repozitáře.
+
+</td>
+</tr>
+</table>
+
+## Ovládání
+
+| Co udělat | K čemu |
+| --- | --- |
+| <kbd>⌘</kbd> <kbd>L</kbd> nebo <kbd>⌃</kbd> <kbd>L</kbd> | psát do řádku předního okna Finderu (když je aktivní Finder) |
+| Kliknout na název složky | přejít do té složky |
+| Kliknout na **›** za složkou | vybrat některou z jejích podsložek |
+| Pravým tlačítkem na název složky | otevřít ji v novém okně, v terminálu nebo ve VS Code, zkopírovat cestu |
+| <kbd>⌘</kbd>-klik na název složky | otevřít ji v novém okně |
+| Přetáhnout soubory na název složky | přesunout je tam; s <kbd>⌥</kbd> zkopírovat, s <kbd>⌘</kbd> přesunout i na jiný disk |
+| Kliknout do prázdného místa v řádku | napsat cestu; celá cesta se označí |
+| Napsat `cmd`, `terminal` nebo `code` | otevřít složku v terminálu nebo ve VS Code |
+| <kbd>Enter</kbd> | přejít do složky, otevřít soubor nebo webovou adresu |
+| <kbd>Tab</kbd> | doplnit název složky |
+| <kbd>↓</kbd> <kbd>↑</kbd> | procházet návrhy |
+| <kbd>Esc</kbd> | zavřít návrhy; podruhé ukončit psaní |
+
+Ikona v řádku nabídek nabízí umístění (pod panelem nástrojů, nebo dole místo řádku cesty Finderu), jemný posun, spouštění po přihlášení, aktualizace a ukončení.
+
+## Požadavky
+
+macOS 13 nebo novější, Apple silicon i Intel. Vyvíjeno a zkoušeno jen na macOS 26 (Tahoe); na jiných verzích může řádek sedět o pár bodů vedle, viz [Doladění](#doladění).
+
+## Instalace
+
+**Jedním příkazem** (nahoře) je to nejjednodušší: nic se nesestavuje, Xcode není potřeba a macOS aplikaci neblokuje.
+
+<details>
+<summary><b>Raději stáhnout aplikaci</b></summary>
+<br>
 
 1. Stáhněte **[FinderPathBar.zip](https://github.com/Thominho/finder-address-bar/releases/latest/download/FinderPathBar.zip)** a dvojklikem ho rozbalte.
 2. Přetáhněte `FinderPathBar` do složky Aplikace a otevřete ho.
 3. macOS ho napoprvé odmítne otevřít, protože aplikace není notarizovaná u Applu (k tomu je potřeba placený vývojářský účet). Otevřete **Nastavení systému → Soukromí a zabezpečení**, sjeďte dolů ke zprávě o FinderPathBar a klikněte na **Přesto otevřít**. Stačí to udělat jednou.
 
-Instalace jedním příkazem výše na tohle nenarazí.
+</details>
 
-### Sestavení ze zdrojového kódu
+<details>
+<summary><b>Sestavení ze zdrojového kódu</b></summary>
+<br>
 
 Potřebujete Xcode nebo Command Line Tools (`xcode-select --install`).
 
@@ -84,6 +138,8 @@ cd finder-address-bar
 open FinderPathBar.app
 ```
 
+</details>
+
 ### První spuštění
 
 1. Aplikace nabídne dvě volby, obě zaškrtnuté. Nechte je tak a klikněte na **Pokračovat**:
@@ -92,9 +148,14 @@ open FinderPathBar.app
 2. macOS se zeptá, jestli smí FinderPathBar **ovládat Finder**. Povolte to, jinak aplikace nezjistí ani nezmění složku, kterou okno zobrazuje.
 3. V řádku nabídek se objeví ikona složky. Všechno ostatní je v její nabídce.
 
-Bez vyhrazeného řádku adresní řádek funguje taky, jen v zobrazení seznamu leží přes záhlaví sloupců a v ostatních zobrazeních přes horní část první položky.
+> [!NOTE]
+> Bez vyhrazeného řádku adresní řádek funguje taky, jen v zobrazení seznamu leží přes záhlaví sloupců a v ostatních zobrazeních přes horní část první položky.
 
-## Jak to funguje
+## Další informace
+
+<details>
+<summary><b>Jak to funguje</b></summary>
+<br>
 
 Finder nejde rozšířit o skutečný řádek v panelu nástrojů, takže jde o malou aplikaci na pozadí, která si řádek kreslí sama:
 
@@ -103,17 +164,25 @@ Finder nejde rozšířit o skutečný řádek v panelu nástrojů, takže jde o 
 3. Přes každé okno Finderu položí panel bez rámečku a drží ho nad tím oknem, takže vypadá jako součást okna.
 4. Po stisku Enteru řekne Finderu, aby dané okno přepnul na novou složku. Soubory a webové adresy předá aplikaci, která je otevře.
 
-## Aktualizace
+</details>
+
+<details>
+<summary><b>Aktualizace</b></summary>
+<br>
 
 Při spuštění a pak každých šest hodin se aplikace podívá na nejnovější vydání tohoto repozitáře. Když najde novější verzi, stáhne ji, ověří, že jde o stejnou aplikaci v ohlášené verzi s neporušeným podpisem, nahradí se a znovu spustí. Pokud zrovna píšete do řádku, počká.
 
 - Volba **Automaticky aktualizovat** v nabídce u ikony v řádku nabídek to vypne.
 - **Zkontrolovat aktualizace…** zkontroluje hned a řekne výsledek.
-- Verze 1.0 a 1.1 se samy aktualizovat neumí. Spusťte instalační příkaz ještě jednou a dostanete 1.2; od ní už aktualizace probíhají samy.
+- Verze 1.0 a 1.1 se samy aktualizovat neumí. Spusťte instalační příkaz ještě jednou a dostanete aktuální verzi; od ní už aktualizace probíhají samy.
 - Aplikace se umí nahradit jen tam, kam smí zapisovat, což ve složce Aplikace normálně platí.
 - Vydání sestavuje GitHub Actions přímo z označeného zdrojového kódu ([release.yml](.github/workflows/release.yml)); co se změnilo, je v [seznamu změn](CHANGELOG.md).
 
-## Doladění
+</details>
+
+<details id="doladění">
+<summary><b>Doladění</b></summary>
+<br>
 
 Volby **Posunout o bod výš** a **Posunout o bod níž** v nabídce řádek posunou, pokud nesedí.
 
@@ -136,12 +205,20 @@ defaults write local.finderpathbar toolbarHeight -float 52
 
 Když se něco chová divně, příkaz `defaults write local.finderpathbar debug -bool true` zapne výpis toho, co aplikace dělá (viz aplikace Konzole).
 
-## Když něco nefunguje
+</details>
+
+<details>
+<summary><b>Když něco nefunguje</b></summary>
+<br>
 
 - **Po restartu řádek zmizel.** Aplikace neběží. Otevřete FinderPathBar ze složky Aplikace a v nabídce u její ikony v řádku nabídek zapněte **Spouštět po přihlášení**.
 - **Řádek je vidět, ale neukazuje cestu.** FinderPathBar nemá povolení ovládat Finder. Povolte ho v **Nastavení systému → Soukromí a zabezpečení → Automatizace**.
 
-## Omezení
+</details>
+
+<details>
+<summary><b>Omezení</b></summary>
+<br>
 
 - Je to překryv, takže se při tažení nebo změně velikosti okna o zlomek vteřiny opožďuje.
 - Když má okno víc panelů, vyhrazený řádek zabere lišta panelů Finderu. V takovém okně se adresní řádek přesune dolů, přes řádek cesty Finderu.
@@ -149,7 +226,11 @@ Když se něco chová divně, příkaz `defaults write local.finderpathbar debug
 - *Otevřít v novém okně* neumí místo okna otevřít panel: Finder k tomu bez oprávnění Zpřístupnění nenabízí žádnou cestu.
 - Zkoušeno na macOS 26 s výchozím panelem nástrojů Finderu. Jiné verze a styly panelu můžou potřebovat doladění popsané výše.
 
-## Odinstalace
+</details>
+
+<details>
+<summary><b>Odinstalace</b></summary>
+<br>
 
 V nabídce u ikony v řádku nabídek vypněte **Spouštět po přihlášení**, aplikaci ukončete a smažte. Pokud nechcete prázdný řádek, zvolte ve Finderu **Zobrazení → Skrýt řádek panelů**. Nastavení odstraníte takto:
 
@@ -157,10 +238,14 @@ V nabídce u ikony v řádku nabídek vypněte **Spouštět po přihlášení**,
 defaults delete local.finderpathbar
 ```
 
-## Licence
-
-[MIT](LICENSE)
+</details>
 
 ---
 
-⭐ **Usnadnilo vám to práci? Hvězdička u tohoto repozitáře nás potěší.**
+<div align="center">
+
+⭐ **Pokud vám to usnadnilo práci, budeme rádi za hvězdičku.** Jinak se nedozvíme, že to někomu k něčemu je.
+
+[Licence MIT](LICENSE)
+
+</div>
