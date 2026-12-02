@@ -2,6 +2,22 @@
 
 English first, then Czech. / Nejdřív anglicky, pak česky.
 
+## v1.4.0
+
+- **Subfolders from the path:** the › after a folder lists its subfolders, like in Windows Explorer. The … at the start lists the folders that do not fit.
+- **Right-click menu** on a folder name or empty space in the bar: open in a new window, open in the terminal or VS Code, copy the path. ⌘-click or a middle click opens a folder in a new window.
+- **Drop files on a folder name** to move them there, like on Finder's own path bar; ⌥ copies, and to another disk they are copied unless ⌘ is held. Finder does the work; when names are taken it asks whether to replace them.
+- **`cmd` or `terminal`** typed into the bar opens the terminal in the folder, like in Windows Explorer; **`code`** opens VS Code. A file or folder of that name still wins. `defaults write local.finderpathbar terminal com.googlecode.iterm2` picks another terminal.
+- **No diacritics needed:** `ucetnictvi` finds `Účetnictví` in suggestions, with Tab and with Enter.
+
+Česky:
+
+- **Podsložky přímo z cesty:** › za složkou nabídne její podsložky, jako v Průzkumníku Windows. … na začátku nabídne složky, které se nevešly.
+- **Nabídka na pravém tlačítku** u názvu složky nebo v prázdném místě řádku: otevřít v novém okně, otevřít v terminálu nebo ve VS Code, kopírovat cestu. ⌘-klik nebo kliknutí prostředním tlačítkem otevře složku v novém okně.
+- **Přetažení souborů na název složky** je do ní přesune, stejně jako na řádku cesty Finderu; s ⌥ se zkopírují a na jiný disk se kopírují, pokud nedržíte ⌘. Práci udělá Finder; když už tam položky stejného jména jsou, zeptá se, jestli je nahradit.
+- **`cmd` nebo `terminal`** napsané do řádku otevře ve složce terminál, jako v Průzkumníku Windows; **`code`** otevře VS Code. Soubor nebo složka toho jména má dál přednost. Jiný terminál nastavíte příkazem `defaults write local.finderpathbar terminal com.googlecode.iterm2`.
+- **Bez diakritiky:** `ucetnictvi` najde `Účetnictví` v návrzích, s Tabem i s Enterem.
+
 ## v1.3.0
 
 - **⌘L or ⌃L** jumps into the address bar of the front Finder window, like ⌘L in a browser or Ctrl+L in Windows Explorer.

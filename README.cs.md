@@ -15,9 +15,14 @@ Finder ukáže, kde jste, ale nedovolí jednoduše napsat, kam chcete. Vestavěn
 ## Co umí
 
 - Cesta každého okna Finderu je pořád vidět, jako názvy složek, na které jde kliknout a přejít do nich.
+- **›** za složkou nabídne její podsložky, jako v Průzkumníku Windows; výběrem do ní přejdete.
+- Pravým tlačítkem na název složky (nebo do prázdného místa v řádku) ji otevřete v novém okně nebo v terminálu, případně zkopírujete její cestu. **⌘-klik** nebo kliknutí prostředním tlačítkem otevře složku v novém okně.
+- Soubory přetažené na název složky se do ní přesunou, stejně jako na řádku cesty Finderu. S **⌥** se zkopírují; na jiný disk se kopírují, pokud nedržíte **⌘**.
 - **⌘L** nebo **⌃L** (nebo kliknutí do prázdného místa v řádku) umožní cestu napsat nebo vložit; **Enter** na ni přejde.
 - Při psaní se pod řádkem nabízejí naposledy zadané cesty a odpovídající složky. **Tab** doplňuje názvy složek, **Esc** úpravu zruší.
 - Rozumí `~`, relativním cestám (`..`, `podslozka`), adresám `file://`, cestám v uvozovkách i cestám zapsaným pro shell (`Moje\ složka`).
+- Názvy složek se hledají i bez diakritiky: `ucetnictvi` najde `Účetnictví`, v návrzích, s **Tabem** i s **Enterem**.
+- Napište `cmd` nebo `terminal` a ve složce se otevře terminál, jako `cmd` v Průzkumníku Windows; `code` ji otevře ve VS Code.
 - Cesta k souboru ho otevře ve výchozí aplikaci, cesta k aplikaci ji spustí.
 - Síťové cesty z Windows (`\\server\sdileni`) se otevřou jako `smb://server/sdileni`.
 - Webové adresy se otevřou v prohlížeči: cokoli, co začíná `https://` nebo `http://`, a také `www.…` nebo běžná doména jako `seznam.cz`, pokud neexistuje soubor toho jména. Jiné adresy (`smb://`, `mailto:` …) se otevřou v aplikaci, která je obsluhuje.
@@ -33,6 +38,11 @@ Finder ukáže, kde jste, ale nedovolí jednoduše napsat, kam chcete. Vestavěn
 | --- | --- |
 | **⌘L** nebo **⌃L** | psát do řádku předního okna Finderu (funguje, když je aktivní Finder) |
 | Kliknout na název složky | přejít do té složky |
+| Kliknout na **›** za složkou | vybrat některou z jejích podsložek |
+| Pravým tlačítkem na název složky | otevřít ji v novém okně nebo v terminálu, zkopírovat cestu |
+| **⌘-klik** na název složky | otevřít ji v novém okně |
+| Přetáhnout soubory na název složky | přesunout je tam (s **⌥** zkopírovat) |
+| Napsat `cmd`, `terminal` nebo `code` | otevřít složku v terminálu nebo ve VS Code |
 | Kliknout do prázdného místa v řádku | napsat cestu; celá cesta se označí |
 | **Enter** | přejít do složky, otevřít soubor nebo webovou adresu |
 | **Tab** | doplnit název složky |
@@ -122,6 +132,7 @@ defaults write local.finderpathbar toolbarHeight -float 52
 | `pathBarHeight` | 30 | Výška řádku cesty Finderu (umístění dole) |
 | `statusBarHeight` | 28 | Výška stavového řádku Finderu (umístění dole) |
 | `windowCornerRadius` | 26 | Zaoblení rohu okna (umístění dole) |
+| `terminal` | `com.apple.Terminal` | Bundle ID terminálu pro `cmd` a *Otevřít v terminálu*, např. `com.googlecode.iterm2` |
 
 Když se něco chová divně, příkaz `defaults write local.finderpathbar debug -bool true` zapne výpis toho, co aplikace dělá (viz aplikace Konzole).
 
@@ -135,6 +146,7 @@ Když se něco chová divně, příkaz `defaults write local.finderpathbar debug
 - Je to překryv, takže se při tažení nebo změně velikosti okna o zlomek vteřiny opožďuje.
 - Když má okno víc panelů, vyhrazený řádek zabere lišta panelů Finderu. V takovém okně se adresní řádek přesune dolů, přes řádek cesty Finderu.
 - Tlačítko **+** pro nový panel je pod řádkem schované. ⌘T funguje dál.
+- *Otevřít v novém okně* neumí místo okna otevřít panel: Finder k tomu bez oprávnění Zpřístupnění nenabízí žádnou cestu.
 - Zkoušeno na macOS 26 s výchozím panelem nástrojů Finderu. Jiné verze a styly panelu můžou potřebovat doladění popsané výše.
 
 ## Odinstalace

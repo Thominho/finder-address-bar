@@ -145,6 +145,55 @@ final class FinderBridge: @unchecked Sendable {
             """, completion)
     }
 
+    /// A new Finder window showing the folder. (A new tab cannot be opened without the Accessibility permission.)
+    func openWindow(folder path: String, _ completion: @escaping @MainActor (Bool) -> Void) {
+        execute("""
+            set f to (POSIX file "\(Self.quoted(path))") as alias
+            tell application "Finder"
+            	activate
+            	make new Finder window to f
+            end tell
+            """, completion)
+    }
+
+    /// Moves or copies items into a folder through Finder, which shows the progress. A copy can take long, so it
+    /// runs in an osascript process of its own and the windows keep being tracked meanwhile. (Without waiting for
+    /// Finder's answer, Finder sometimes does not do the copy at all.)
+    func transfer(_ paths: [String], to folder: String, copy: Bool, replacing: Bool,
+                  _ completion: @escaping @MainActor (Bool) -> Void) {
+        let items = paths.map { "set end of theItems to (POSIX file \"\(Self.quoted($0))\") as alias" }
+        let source = """
+            set theItems to {}
+            \(items.joined(separator: "\n"))
+            set dest to (POSIX file "\(Self.quoted(folder))") as alias
+            with timeout of 86400 seconds
+            	tell application "Finder" to \(copy ? "duplicate" : "move") theItems to dest\(replacing ? " with replacing" : "")
+            end timeout
+            """
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
+        let input = Pipe(), errors = Pipe()
+        process.standardInput = input
+        process.standardOutput = FileHandle.nullDevice
+        process.standardError = errors
+        process.terminationHandler = { process in
+            let ok = process.terminationStatus == 0
+            if !ok {
+                let message = String(data: errors.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
+                NSLog("FinderPathBar: moving or copying failed: \(message)")
+            }
+            DispatchQueue.main.async { MainActor.assumeIsolated { completion(ok) } }
+        }
+        do {
+            try process.run()
+            input.fileHandleForWriting.write(Data(source.utf8))
+            try? input.fileHandleForWriting.close()
+        } catch {
+            NSLog("FinderPathBar: could not start osascript: \(error)")
+            DispatchQueue.main.async { MainActor.assumeIsolated { completion(false) } }
+        }
+    }
+
     func raise(windowID id: Int, _ completion: @escaping @MainActor (Bool) -> Void) {
         execute("""
             tell application "Finder"
@@ -218,6 +267,11 @@ enum FinderTabBar {
 
 // MARK: - Paths
 
+extension String {
+    /// Without case and diacritics, so `ucetni` matches `Účetnictví`.
+    var folded: String { folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil) }
+}
+
 enum PathResolver {
     static func expand(_ raw: String, relativeTo base: String) -> String {
         var text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -237,21 +291,46 @@ enum PathResolver {
         if !manager.fileExists(atPath: path) {
             // path copied from Terminal: "My\ Folder"
             let unescaped = path.replacingOccurrences(of: "\\", with: "")
-            guard manager.fileExists(atPath: unescaped) else { return nil }
-            path = unescaped
+            if manager.fileExists(atPath: unescaped) {
+                path = unescaped
+            } else if let loose = looselyResolved(path) {
+                path = loose
+            } else {
+                return nil
+            }
         }
         return (path as NSString).standardizingPath
     }
 
+    /// Matches every missing part of the path to the one item in its folder whose name differs only in case
+    /// or diacritics, so `~/documents/ucetnictvi` finds `~/Documents/Účetnictví`.
+    private static func looselyResolved(_ path: String) -> String? {
+        let manager = FileManager.default
+        var current = "/"
+        for part in (path as NSString).pathComponents.dropFirst() {
+            let exact = (current as NSString).appendingPathComponent(part)
+            if manager.fileExists(atPath: exact) {
+                current = exact
+                continue
+            }
+            let matches = (try? manager.contentsOfDirectory(atPath: current))?.filter { $0.folded == part.folded } ?? []
+            guard matches.count == 1 else { return nil }
+            current = (current as NSString).appendingPathComponent(matches[0])
+        }
+        return current
+    }
+
     /// Folders whose names start with the last component of the typed text, as full paths.
+    /// Case and diacritics do not matter: `ucet` finds `Účetnictví`.
     static func folders(matching raw: String, relativeTo base: String) -> [String] {
         let text = expand(raw, relativeTo: base)
         let directory = text.hasSuffix("/") ? text : (text as NSString).deletingLastPathComponent
         let prefix = text.hasSuffix("/") ? "" : (text as NSString).lastPathComponent
+        let foldedPrefix = prefix.folded
         guard let items = try? FileManager.default.contentsOfDirectory(atPath: directory) else { return [] }
         return items
             .filter { name in
-                guard name.lowercased().hasPrefix(prefix.lowercased()), prefix.hasPrefix(".") || !name.hasPrefix(".") else { return false }
+                guard name.folded.hasPrefix(foldedPrefix), prefix.hasPrefix(".") || !name.hasPrefix(".") else { return false }
                 let path = (directory as NSString).appendingPathComponent(name)
                 var isDirectory: ObjCBool = false
                 return FileManager.default.fileExists(atPath: path, isDirectory: &isDirectory) && isDirectory.boolValue
@@ -267,11 +346,32 @@ enum PathResolver {
         guard let first = folders.first else { return nil }
         if folders.count == 1 { return first + "/" }
         let names = folders.map { ($0 as NSString).lastPathComponent }
-        let common = names.dropFirst().reduce(names[0]) { $0.commonPrefix(with: $1, options: .caseInsensitive) }
+        let common = names.dropFirst().reduce(names[0]) { $0.commonPrefix(with: $1, options: [.caseInsensitive, .diacriticInsensitive]) }
         let typed = expand(raw, relativeTo: base)
         let prefix = typed.hasSuffix("/") ? "" : (typed as NSString).lastPathComponent
         guard common.count > prefix.count else { return nil }
         return ((first as NSString).deletingLastPathComponent as NSString).appendingPathComponent(common)
+    }
+
+    /// The folders Finder shows inside a folder: no hidden ones and no packages such as apps.
+    static func subfolders(of folder: String, limit: Int = 500) -> [String] {
+        let keys: [URLResourceKey] = [.isDirectoryKey, .isPackageKey, .isSymbolicLinkKey]
+        guard let items = try? FileManager.default.contentsOfDirectory(
+            at: URL(fileURLWithPath: folder, isDirectory: true), includingPropertiesForKeys: keys, options: [.skipsHiddenFiles])
+        else { return [] }
+        let folders = items.compactMap { url -> (path: String, name: String)? in
+            guard var values = try? url.resourceValues(forKeys: Set(keys)) else { return nil }
+            if values.isSymbolicLink == true {
+                guard let resolved = try? url.resolvingSymlinksInPath().resourceValues(forKeys: Set(keys)) else { return nil }
+                values = resolved
+            }
+            guard values.isDirectory == true, values.isPackage != true else { return nil }
+            return (url.path, FileManager.default.displayName(atPath: url.path))
+        }
+        return folders
+            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+            .prefix(limit)
+            .map(\.path)
     }
 }
 
@@ -297,7 +397,7 @@ enum Suggestions {
         if WebAddress.explicitURL(from: text) != nil { return [] }
         let typed = PathResolver.expand(text, relativeTo: current)
         var seen: Set<String> = [typed]
-        let candidates = recent.filter { $0.localizedCaseInsensitiveContains(text) }.prefix(3)
+        let candidates = recent.filter { $0.range(of: text, options: [.caseInsensitive, .diacriticInsensitive]) != nil }.prefix(3)
             + PathResolver.folders(matching: text, relativeTo: current)
         return Array(candidates.filter { seen.insert($0).inserted }.prefix(8))
     }
@@ -345,6 +445,104 @@ enum WebAddress {
     }
 }
 
+// MARK: - Folder actions
+
+/// What the menus and the typed commands can do with a folder besides showing it.
+enum FolderAction {
+    case newWindow
+    case terminal
+    case editor
+    case copyPath
+}
+
+/// Apps that open a folder: the terminal and VS Code. Typing `cmd` or `terminal` into the bar opens the
+/// terminal there, like `cmd` typed into the address bar of Windows Explorer; `code` opens VS Code.
+enum FolderApps {
+    static func action(forCommand raw: String) -> FolderAction? {
+        switch raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() {
+        case "cmd", "terminal", "terminál": .terminal
+        case "code": .editor
+        default: nil
+        }
+    }
+
+    /// `defaults write local.finderpathbar terminal com.googlecode.iterm2` picks another terminal.
+    private static func bundleIDs(for action: FolderAction) -> [String] {
+        switch action {
+        case .terminal: [UserDefaults.standard.string(forKey: "terminal") ?? "", "com.apple.Terminal"]
+        case .editor: ["com.microsoft.VSCode", "com.microsoft.VSCodeInsiders", "com.vscodium"]
+        case .newWindow, .copyPath: []
+        }
+    }
+
+    static func app(for action: FolderAction) -> URL? {
+        bundleIDs(for: action).lazy.compactMap { NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0) }.first
+    }
+
+    /// False when the app is not installed.
+    static func open(_ folder: String, with action: FolderAction) -> Bool {
+        guard let app = app(for: action) else { return false }
+        NSWorkspace.shared.open(
+            [URL(fileURLWithPath: folder, isDirectory: true)], withApplicationAt: app, configuration: NSWorkspace.OpenConfiguration())
+        return true
+    }
+}
+
+/// A menu item that runs a closure.
+final class ActionMenuItem: NSMenuItem {
+    private let handler: () -> Void
+
+    init(_ title: String, image: NSImage? = nil, handler: @escaping () -> Void) {
+        self.handler = handler
+        super.init(title: title, action: #selector(run), keyEquivalent: "")
+        target = self
+        self.image = image
+    }
+
+    required init(coder: NSCoder) { fatalError("not used") }
+
+    @objc private func run() { handler() }
+}
+
+@MainActor
+enum FolderMenus {
+    static func icon(_ path: String) -> NSImage {
+        let image = NSWorkspace.shared.icon(forFile: path).copy() as? NSImage ?? NSImage()
+        image.size = NSSize(width: 16, height: 16)
+        return image
+    }
+
+    /// Folders to go to, each with its icon; the one on the current path is ticked.
+    static func list(_ paths: [String], current: String?, pick: @escaping (String) -> Void) -> NSMenu {
+        let menu = NSMenu()
+        menu.autoenablesItems = false
+        for path in paths {
+            let item = ActionMenuItem(FileManager.default.displayName(atPath: path), image: icon(path)) { pick(path) }
+            if path == current { item.state = .on }
+            menu.addItem(item)
+        }
+        if paths.isEmpty {
+            let empty = menu.addItem(withTitle: L10n.text("No Subfolders", "Žádné podsložky"), action: nil, keyEquivalent: "")
+            empty.isEnabled = false
+        }
+        return menu
+    }
+
+    /// The right-click menu of a folder in the bar.
+    static func actions(for path: String, perform: @escaping (FolderAction) -> Void) -> NSMenu {
+        let menu = NSMenu()
+        menu.autoenablesItems = false
+        menu.addItem(ActionMenuItem(L10n.text("Open in New Window", "Otevřít v novém okně")) { perform(.newWindow) })
+        menu.addItem(ActionMenuItem(L10n.text("Open in Terminal", "Otevřít v terminálu")) { perform(.terminal) })
+        if FolderApps.app(for: .editor) != nil {
+            menu.addItem(ActionMenuItem(L10n.text("Open in VS Code", "Otevřít ve VS Code")) { perform(.editor) })
+        }
+        menu.addItem(.separator())
+        menu.addItem(ActionMenuItem(L10n.text("Copy Path", "Kopírovat cestu")) { perform(.copyPath) })
+        return menu
+    }
+}
+
 // MARK: - The bar
 
 final class BarBackgroundView: NSView {
@@ -385,8 +583,14 @@ final class BarBackgroundView: NSView {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
     override func mouseDown(with event: NSEvent) {
-        (window as? BarPanel)?.requestFocus()
+        if event.modifierFlags.contains(.control), let menu = menu(for: event) {
+            NSMenu.popUpContextMenu(menu, with: event, for: self)
+        } else {
+            (window as? BarPanel)?.requestFocus()
+        }
     }
+
+    override func menu(for event: NSEvent) -> NSMenu? { (window as? BarPanel)?.folderMenu() }
 }
 
 final class PathField: NSTextField {
@@ -407,16 +611,37 @@ final class PathField: NSTextField {
     }
 }
 
-/// One clickable folder name in the bar.
+/// One clickable folder name in the bar, or one of the › and … buttons that open a menu.
 final class CrumbButton: NSView {
+    /// Click: go to the folder.
     var onClick: (() -> Void)?
-    private let label: NSTextField
-    private var hovering = false { didSet { needsDisplay = true } }
+    /// ⌘-click or middle click.
+    var onOpenInNewWindow: (() -> Void)?
+    /// Mouse down, for the buttons that open a menu right away.
+    var onPress: (() -> Void)?
+    /// Right-click or ⌃-click.
+    var contextMenu: (() -> NSMenu?)?
+    /// Files dropped on the folder name go into this folder, like on Finder's own path bar.
+    var dropFolder: String? {
+        didSet {
+            unregisterDraggedTypes()
+            if dropFolder != nil { registerForDraggedTypes([.fileURL]) }
+        }
+    }
+    /// The dropped files, and whether to copy them instead of moving.
+    var onDrop: (([URL], Bool) -> Void)?
 
-    init(title: String) {
+    private let label: NSTextField
+    private let padding: CGFloat
+    private var hovering = false { didSet { needsDisplay = true } }
+    private var dropping = false { didSet { needsDisplay = true } }
+
+    init(title: String, padding: CGFloat = 5, color: NSColor = .labelColor) {
         label = NSTextField(labelWithString: title)
         label.font = .systemFont(ofSize: 13)
+        label.textColor = color
         label.lineBreakMode = .byTruncatingTail
+        self.padding = padding
         super.init(frame: .zero)
         addSubview(label)
     }
@@ -425,17 +650,17 @@ final class CrumbButton: NSView {
 
     override var fittingSize: NSSize {
         let size = label.fittingSize
-        return NSSize(width: min(size.width, 220) + 10, height: size.height + 4)
+        return NSSize(width: min(size.width, 220) + 2 * padding, height: size.height + 4)
     }
 
     override func layout() {
         super.layout()
-        label.frame = NSRect(x: 5, y: 2, width: max(bounds.width - 10, 0), height: max(bounds.height - 4, 0))
+        label.frame = NSRect(x: padding, y: 2, width: max(bounds.width - 2 * padding, 0), height: max(bounds.height - 4, 0))
     }
 
     override func draw(_ dirtyRect: NSRect) {
-        guard hovering else { return }
-        NSColor.labelColor.withAlphaComponent(0.1).setFill()
+        guard hovering || dropping else { return }
+        (dropping ? NSColor.controlAccentColor.withAlphaComponent(0.3) : NSColor.labelColor.withAlphaComponent(0.1)).setFill()
         NSBezierPath(roundedRect: bounds, xRadius: 5, yRadius: 5).fill()
     }
 
@@ -449,23 +674,117 @@ final class CrumbButton: NSView {
     override func mouseExited(with event: NSEvent) { hovering = false }
     override func hitTest(_ point: NSPoint) -> NSView? { frame.contains(point) ? self : nil }
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
-    override func mouseDown(with event: NSEvent) {}
+
+    override func mouseDown(with event: NSEvent) {
+        if event.modifierFlags.contains(.control) {
+            showContextMenu(for: event)
+        } else if let onPress {
+            // the menu runs until it closes; the button stays highlighted meanwhile
+            hovering = true
+            onPress()
+            hovering = false
+        }
+    }
 
     override func mouseUp(with event: NSEvent) {
         hovering = false
-        if bounds.contains(convert(event.locationInWindow, from: nil)) { onClick?() }
+        guard onPress == nil, !event.modifierFlags.contains(.control),
+              bounds.contains(convert(event.locationInWindow, from: nil))
+        else { return }
+        if event.modifierFlags.contains(.command), let onOpenInNewWindow { onOpenInNewWindow() } else { onClick?() }
+    }
+
+    override func otherMouseDown(with event: NSEvent) {}
+
+    override func otherMouseUp(with event: NSEvent) {
+        if bounds.contains(convert(event.locationInWindow, from: nil)) { onOpenInNewWindow?() }
+    }
+
+    override func menu(for event: NSEvent) -> NSMenu? { contextMenu?() }
+
+    private func showContextMenu(for event: NSEvent) {
+        guard let menu = menu(for: event) ?? superview?.menu(for: event) else { return }
+        NSMenu.popUpContextMenu(menu, with: event, for: self)
+    }
+
+    // MARK: Dropping files
+
+    private var dragItems: [URL] = []
+    private var dragStaysOnVolume = false
+
+    override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
+        dragItems = droppableItems(sender)
+        if let folder = dropFolder, let target = Self.volume(of: URL(fileURLWithPath: folder)) {
+            dragStaysOnVolume = dragItems.allSatisfy { Self.volume(of: $0)?.isEqual(target) == true }
+        } else {
+            dragStaysOnVolume = false
+        }
+        let operation = operation(for: sender)
+        dropping = operation != []
+        return operation
+    }
+
+    override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation {
+        let operation = operation(for: sender)
+        dropping = operation != []
+        return operation
+    }
+
+    override func draggingExited(_ sender: NSDraggingInfo?) { dropping = false }
+    override func draggingEnded(_ sender: NSDraggingInfo) { dropping = false }
+
+    override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        dropping = false
+        let operation = operation(for: sender)
+        guard operation != [], !dragItems.isEmpty else { return false }
+        onDrop?(dragItems, operation == .copy)
+        return true
+    }
+
+    /// Like Finder: ⌥ copies, ⌘ moves; otherwise items move within a disk and are copied to another one.
+    private func operation(for info: NSDraggingInfo) -> NSDragOperation {
+        guard !dragItems.isEmpty else { return [] }
+        // AppKit narrows the mask to copy while ⌥ is held and to generic while ⌘ is held
+        let mask = info.draggingSourceOperationMask
+        let copy = mask == .copy || (mask != .generic && !dragStaysOnVolume)
+        if copy { return mask.contains(.copy) ? .copy : [] }
+        if mask.contains(.move) { return .move }
+        return mask.contains(.generic) ? .generic : []
+    }
+
+    /// The dragged files that can go into the folder; none when the folder is one of them or inside one of them.
+    private func droppableItems(_ info: NSDraggingInfo) -> [URL] {
+        guard let folder = dropFolder, FileManager.default.isWritableFile(atPath: folder) else { return [] }
+        let urls = info.draggingPasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
+        let target = URL(fileURLWithPath: folder).standardizedFileURL.path
+        let paths = urls.map(\.standardizedFileURL.path)
+        if paths.contains(where: { target == $0 || target.hasPrefix($0 + "/") }) { return [] }
+        // items already in the folder have nowhere to go
+        return urls.filter { $0.standardizedFileURL.deletingLastPathComponent().path != target }
+    }
+
+    private static func volume(of url: URL) -> NSObject? {
+        (try? url.resourceValues(forKeys: [.volumeIdentifierKey]))?.volumeIdentifier as? NSObject
     }
 }
 
 /// The path as clickable folder names, like the address bar in Windows Explorer.
-/// A click on empty space switches to typing.
+/// A click on empty space switches to typing; the › after a folder lists its subfolders.
 final class BreadcrumbView: NSView {
     var onNavigate: ((String) -> Void)?
     var onEdit: (() -> Void)?
+    var onAction: ((FolderAction, String) -> Void)?
+    /// The right-click menu of a folder.
+    var folderMenu: ((String) -> NSMenu?)?
+    /// Files dropped on a folder name: the files, the folder, and whether to copy them.
+    var onDrop: (([URL], String, Bool) -> Void)?
 
+    private var segments: [(path: String, title: String)] = []
     private var buttons: [CrumbButton] = []
-    private var separators: [NSTextField] = []
+    /// The › after every folder, the current one included.
+    private var separators: [CrumbButton] = []
     private let ellipsis = CrumbButton(title: "…")
+    private var firstShown = 0
     private let gap: CGFloat = 1
 
     var path = "" {
@@ -474,7 +793,7 @@ final class BreadcrumbView: NSView {
 
     override init(frame: NSRect) {
         super.init(frame: frame)
-        ellipsis.onClick = { [weak self] in self?.onEdit?() }
+        ellipsis.onPress = { [weak self] in self?.showHiddenFolders() }
         addSubview(ellipsis)
     }
 
@@ -501,21 +820,43 @@ final class BreadcrumbView: NSView {
     private func rebuild() {
         buttons.forEach { $0.removeFromSuperview() }
         separators.forEach { $0.removeFromSuperview() }
-        let segments = Self.segments(of: path)
+        segments = Self.segments(of: path)
         buttons = segments.map { segment in
             let button = CrumbButton(title: segment.title)
             button.onClick = { [weak self] in self?.onNavigate?(segment.path) }
+            button.onOpenInNewWindow = { [weak self] in self?.onAction?(.newWindow, segment.path) }
+            button.contextMenu = { [weak self] in self?.folderMenu?(segment.path) }
+            button.dropFolder = segment.path
+            button.onDrop = { [weak self] urls, copy in self?.onDrop?(urls, segment.path, copy) }
             addSubview(button)
             return button
         }
-        separators = segments.dropFirst().map { _ in
-            let separator = NSTextField(labelWithString: "›")
-            separator.font = .systemFont(ofSize: 13)
-            separator.textColor = .tertiaryLabelColor
+        separators = segments.indices.map { index in
+            let folder = segments[index].path
+            let next = index + 1 < segments.count ? segments[index + 1].path : nil
+            let separator = CrumbButton(title: "›", padding: 3, color: .tertiaryLabelColor)
+            separator.onPress = { [weak self, weak separator] in
+                guard let self, let separator else { return }
+                let menu = FolderMenus.list(PathResolver.subfolders(of: folder), current: next) { [weak self] in
+                    self?.onNavigate?($0)
+                }
+                self.popUp(menu, under: separator)
+            }
             addSubview(separator)
             return separator
         }
         needsLayout = true
+    }
+
+    /// The … stands for the leading folders that do not fit; its menu lists them, the nearest first.
+    private func showHiddenFolders() {
+        let hidden = segments[..<min(firstShown, segments.count)].reversed().map(\.path)
+        let menu = FolderMenus.list(hidden, current: nil) { [weak self] in self?.onNavigate?($0) }
+        popUp(menu, under: ellipsis)
+    }
+
+    private func popUp(_ menu: NSMenu, under view: NSView) {
+        menu.popUp(positioning: nil, at: NSPoint(x: view.frame.minX, y: -2), in: self)
     }
 
     override func layout() {
@@ -523,13 +864,13 @@ final class BreadcrumbView: NSView {
         let widths = buttons.map(\.fittingSize.width)
         let separatorWidth = separators.first?.fittingSize.width ?? 0
         func width(from first: Int) -> CGFloat {
-            let shown = widths[first...].reduce(0) { $0 + $1 + gap }
-                + CGFloat(max(widths.count - first - 1, 0)) * (separatorWidth + gap)
+            let shown = widths[first...].reduce(0) { $0 + $1 + gap } + CGFloat(widths.count - first) * (separatorWidth + gap)
             return shown + (first > 0 ? ellipsis.fittingSize.width + separatorWidth + 2 * gap : 0)
         }
         // leading folders give way when the window is too narrow
         var first = 0
         while first < buttons.count - 1, width(from: first) > bounds.width { first += 1 }
+        firstShown = first
 
         ellipsis.isHidden = true
         buttons.forEach { $0.isHidden = true }
@@ -547,7 +888,7 @@ final class BreadcrumbView: NSView {
         }
         for index in buttons.indices where index >= first {
             place(buttons[index])
-            if index < separators.count { place(separators[index]) }
+            place(separators[index])
         }
     }
 
@@ -557,7 +898,17 @@ final class BreadcrumbView: NSView {
     }
 
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
-    override func mouseDown(with event: NSEvent) { onEdit?() }
+
+    override func mouseDown(with event: NSEvent) {
+        if event.modifierFlags.contains(.control), let menu = menu(for: event) {
+            NSMenu.popUpContextMenu(menu, with: event, for: self)
+        } else {
+            onEdit?()
+        }
+    }
+
+    /// Right-click on empty space: the menu of the folder the window shows.
+    override func menu(for event: NSEvent) -> NSMenu? { path.isEmpty ? nil : folderMenu?(path) }
 }
 
 /// One line in the suggestion list.
@@ -706,6 +1057,9 @@ final class BarPanel: NSPanel, NSTextFieldDelegate, NSWindowDelegate {
     /// Returns true when the Finder window has to come forward first and focus follows later.
     var onFocusRequest: ((BarPanel) -> Bool)?
     var onEditingEnded: (() -> Void)?
+    var onAction: ((BarPanel, FolderAction, String) -> Void)?
+    /// Files dropped on a folder name: the files, the folder, and whether to copy them.
+    var onDrop: (([URL], String, Bool) -> Void)?
 
     private let background = BarBackgroundView()
     private let icon = NSImageView()
@@ -748,6 +1102,12 @@ final class BarPanel: NSPanel, NSTextFieldDelegate, NSWindowDelegate {
             self.onNavigate?(self, path)
         }
         crumbs.onEdit = { [weak self] in self?.requestFocus() }
+        crumbs.onAction = { [weak self] action, path in
+            guard let self else { return }
+            self.onAction?(self, action, path)
+        }
+        crumbs.folderMenu = { [weak self] path in self?.folderMenu(for: path) }
+        crumbs.onDrop = { [weak self] urls, folder, copy in self?.onDrop?(urls, folder, copy) }
         suggestions.onPick = { [weak self] path in
             guard let self else { return }
             self.suggestions.hide()
@@ -816,6 +1176,16 @@ final class BarPanel: NSPanel, NSTextFieldDelegate, NSWindowDelegate {
 
     func requestFocus() {
         if !deferFocusIfNeeded() { beginEditing() }
+    }
+
+    /// The right-click menu of a folder on the path, by default the one the window shows.
+    func folderMenu(for folder: String? = nil) -> NSMenu? {
+        let folder = folder ?? path
+        guard !folder.isEmpty, !isEditing else { return nil }
+        return FolderMenus.actions(for: folder) { [weak self] action in
+            guard let self else { return }
+            self.onAction?(self, action, folder)
+        }
     }
 
     func deferFocusIfNeeded() -> Bool { onFocusRequest?(self) ?? false }
@@ -1268,6 +1638,9 @@ final class Controller: NSObject {
         bar.onSubmit = { [weak self] bar, text in self?.submit(text, from: bar) }
         bar.onNavigate = { [weak self] bar, path in self?.show(folder: path, in: bar) }
         bar.onEditingEnded = { [weak self] in self?.layout() }
+        bar.onAction = { [weak self] _, action, path in self?.perform(action, on: path) }
+        // after the drag has finished, so a question about replacing does not hold up Finder's drag
+        bar.onDrop = { [weak self] urls, folder, copy in after(0) { self?.transfer(urls, to: folder, copy: copy) } }
         bar.onFocusRequest = { [weak self] bar in
             guard let self, !(self.finderIsFrontmost && self.frontWindowID == bar.finderWindowID) else { return false }
             self.bridge.raise(windowID: bar.finderWindowID) { _ in
@@ -1288,7 +1661,15 @@ final class Controller: NSObject {
             return
         }
         guard let path = PathResolver.existingPath(from: text, relativeTo: bar.path) else {
-            if let url = WebAddress.looseURL(from: text) { open(url, from: bar) } else { bar.rejectInput() }
+            // `cmd`, `terminal`, `code`: only when nothing of that name is in the folder
+            if let action = FolderApps.action(forCommand: text) {
+                let folder = bar.path.isEmpty ? NSHomeDirectory() : bar.path
+                if FolderApps.open(folder, with: action) { bar.endEditing(revert: true) } else { bar.rejectInput() }
+            } else if let url = WebAddress.looseURL(from: text) {
+                open(url, from: bar)
+            } else {
+                bar.rejectInput()
+            }
             return
         }
         var isDirectory: ObjCBool = false
@@ -1317,6 +1698,59 @@ final class Controller: NSObject {
     private func open(_ url: URL, from bar: BarPanel) {
         bar.endEditing(revert: true)
         if !NSWorkspace.shared.open(url) { NSSound.beep() }
+    }
+
+    private func perform(_ action: FolderAction, on folder: String) {
+        switch action {
+        case .newWindow:
+            bridge.openWindow(folder: folder) { [weak self] _ in self?.poll() }
+        case .terminal, .editor:
+            if !FolderApps.open(folder, with: action) { NSSound.beep() }
+        case .copyPath:
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(folder, forType: .string)
+        }
+    }
+
+    /// Files dropped on a folder name. Finder does the work; items with a name already taken in the folder
+    /// are replaced or skipped as the user chooses.
+    private func transfer(_ urls: [URL], to folder: String, copy: Bool) {
+        let manager = FileManager.default
+        let paths = urls.map(\.path)
+        let clashes = paths.filter { manager.fileExists(atPath: (folder as NSString).appendingPathComponent(($0 as NSString).lastPathComponent)) }
+        var replacing = false
+        var chosen = paths
+        if !clashes.isEmpty {
+            let folderName = manager.displayName(atPath: folder)
+            let alert = NSAlert()
+            if clashes.count == 1 {
+                let name = manager.displayName(atPath: clashes[0])
+                alert.messageText = L10n.text("“\(name)” already exists in “\(folderName)”", "„\(name)“ už ve složce „\(folderName)“ je")
+                alert.informativeText = L10n.text("Do you want to replace it?", "Chcete ji nahradit?")
+            } else {
+                alert.messageText = L10n.text(
+                    "“\(folderName)” already has items with the same names (\(clashes.count))",
+                    "Ve složce „\(folderName)“ už jsou položky se stejnými názvy (\(clashes.count))")
+                alert.informativeText = L10n.text("Do you want to replace them?", "Chcete je nahradit?")
+            }
+            alert.addButton(withTitle: L10n.text("Replace", "Nahradit"))
+            let canSkip = clashes.count < paths.count
+            if canSkip { alert.addButton(withTitle: L10n.text("Skip These", "Tyto přeskočit")) }
+            alert.addButton(withTitle: L10n.text("Cancel", "Zrušit"))
+            NSApp.activate(ignoringOtherApps: true)
+            let answer = alert.runModal()
+            if let finderPID { NSRunningApplication(processIdentifier: finderPID)?.activate(options: []) }
+            switch answer {
+            case .alertFirstButtonReturn: replacing = true
+            case .alertSecondButtonReturn where canSkip: chosen = paths.filter { !clashes.contains($0) }
+            default: return
+            }
+        }
+        guard !chosen.isEmpty else { return }
+        bridge.transfer(chosen, to: folder, copy: copy, replacing: replacing) { [weak self] ok in
+            if !ok { NSSound.beep() }
+            self?.poll()
+        }
     }
 
     var isEditing: Bool { bars.values.contains { $0.isEditing } }

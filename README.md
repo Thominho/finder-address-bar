@@ -15,9 +15,14 @@ Finder shows you where you are, but it does not let you simply type where you wa
 ## Features
 
 - The path of every Finder window, always visible, as folder names you can click to go there.
+- The **›** after a folder lists its subfolders, like in Windows Explorer; pick one to go there.
+- Right-click a folder name (or empty space in the bar) to open it in a new window or in the terminal, or to copy its path. **⌘-click** or a middle click opens a folder in a new window.
+- Drop files on a folder name to move them there, like on Finder's own path bar. **⌥** copies instead; to another disk they are copied unless you hold **⌘**.
 - **⌘L** or **⌃L** (or a click on empty space in the bar) lets you type or paste a path; **Enter** goes there.
 - While you type, a list suggests recent paths and matching folders. **Tab** completes folder names, **Esc** cancels.
 - Understands `~`, relative paths (`..`, `subfolder`), `file://` URLs, quoted paths and paths escaped for the shell (`My\ Folder`).
+- Folder names match without diacritics: `ucetnictvi` finds `Účetnictví`, in suggestions, with **Tab** and with **Enter**.
+- Type `cmd` or `terminal` to open the terminal in the folder, like `cmd` in Windows Explorer; `code` opens it in VS Code.
 - A path to a file opens it in its default app, a path to an app starts it.
 - Windows network paths (`\\server\share`) open as `smb://server/share`.
 - Web addresses open in your browser: anything starting with `https://` or `http://`, and also `www.…` or a common domain such as `seznam.cz` when no file of that name exists. Other addresses (`smb://`, `mailto:` …) open in the app that handles them.
@@ -33,6 +38,11 @@ Finder shows you where you are, but it does not let you simply type where you wa
 | --- | --- |
 | **⌘L** or **⌃L** | type in the bar of the front Finder window (works while Finder is active) |
 | Click a folder name | go to that folder |
+| Click **›** after a folder | choose one of its subfolders |
+| Right-click a folder name | open it in a new window or the terminal, copy its path |
+| **⌘-click** a folder name | open it in a new window |
+| Drop files on a folder name | move them there (**⌥** copies) |
+| Type `cmd`, `terminal` or `code` | open the folder in the terminal or VS Code |
 | Click empty space in the bar | type a path; the whole path is selected |
 | **Enter** | go to the folder, open the file or open the web address |
 | **Tab** | complete a folder name |
@@ -122,6 +132,7 @@ defaults write local.finderpathbar toolbarHeight -float 52
 | `pathBarHeight` | 30 | Height of Finder's path bar (bottom placement) |
 | `statusBarHeight` | 28 | Height of Finder's status bar (bottom placement) |
 | `windowCornerRadius` | 26 | Corner radius of the window (bottom placement) |
+| `terminal` | `com.apple.Terminal` | Bundle ID of the terminal for `cmd` and *Open in Terminal*, e.g. `com.googlecode.iterm2` |
 
 If something misbehaves, `defaults write local.finderpathbar debug -bool true` makes the app log what it does (see Console.app).
 
@@ -135,6 +146,7 @@ If something misbehaves, `defaults write local.finderpathbar debug -bool true` m
 - It is an overlay, so it trails a fraction of a second behind while you drag or resize a window.
 - With more than one tab in a window, Finder's tab strip takes the reserved row. In that window the bar moves to the bottom, over Finder's path bar.
 - The **+** button for a new tab is hidden under the bar. ⌘T still works.
+- *Open in New Window* cannot open a tab instead: Finder offers no way to do that without the Accessibility permission.
 - Tested on macOS 26 with the default Finder toolbar. Other versions and toolbar styles may need the tuning above.
 
 ## Uninstall
