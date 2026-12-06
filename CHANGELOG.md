@@ -2,6 +2,18 @@
 
 English first, then Czech. / Nejdřív anglicky, pak česky.
 
+## v1.4.3
+
+- **The address bar goes together with its window** when you close or minimize it. It used to stay on screen for about half a second after the window was gone, because while Finder animates a window away, macOS holds back every change to other apps' windows. The bar now goes the moment you press the close or minimize button, or ⌘W.
+- To make ⌘W work this way, the app handles ⌘W itself while an ordinary Finder window with an address bar is in front, and asks Finder to close that window or tab, exactly as ⌘W would. With Quick Look, a dialog or an Info window in front, ⌘W is left to Finder.
+- The bar of a new window, or of one brought back from the Dock, appears sooner.
+
+Česky:
+
+- **Adresní řádek zmizí spolu se svým oknem**, když okno zavřete nebo minimalizujete. Dřív zůstával vidět asi půl vteřiny po zmizení okna, protože když Finder okno animovaně odklízí, macOS mezitím odkládá všechny změny oken jiných aplikací. Teď řádek zmizí hned při stisku tlačítka pro zavření nebo minimalizaci, nebo při ⌘W.
+- Aby to šlo i s ⌘W, aplikace tuto zkratku obslouží sama, když je vepředu běžné okno Finderu s adresním řádkem, a požádá Finder o zavření okna nebo panelu, stejně jako by to udělalo ⌘W. Když je vepředu náhled, dialog nebo okno Informací, nechá ⌘W Finderu.
+- Řádek nového okna nebo okna vráceného z Docku se objeví dřív.
+
 ## v1.4.2
 
 - When an update check cannot reach GitHub, for example because the network is not up yet right after login, it is tried again after 1, 5, 15 and 30 minutes and then every hour, instead of six hours later.

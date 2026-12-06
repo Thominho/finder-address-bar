@@ -194,6 +194,10 @@ final class FinderBridge: @unchecked Sendable {
         }
     }
 
+    func close(windowID id: Int, _ completion: @escaping @MainActor (Bool) -> Void) {
+        execute("tell application \"Finder\" to close Finder window id \(id)", completion)
+    }
+
     func raise(windowID id: Int, _ completion: @escaping @MainActor (Bool) -> Void) {
         execute("""
             tell application "Finder"
@@ -1299,16 +1303,42 @@ final class BarPanel: NSPanel, NSTextFieldDelegate, NSWindowDelegate {
 @MainActor
 final class Shortcuts {
     var onPress: (() -> Void)?
+    var onClose: (() -> Void)?
     private var hotKeys: [EventHotKeyRef] = []
+    private var closeHotKey: EventHotKeyRef?
     private static weak var current: Shortcuts?
+    private static let closeID: UInt32 = 3
 
     init() {
         var spec = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
-        InstallEventHandler(GetApplicationEventTarget(), { _, _, _ in
-            MainActor.assumeIsolated { Shortcuts.current?.onPress?() }
+        InstallEventHandler(GetApplicationEventTarget(), { _, event, _ in
+            var hotKey = EventHotKeyID()
+            if let event {
+                GetEventParameter(event, EventParamName(kEventParamDirectObject), EventParamType(typeEventHotKeyID),
+                                  nil, MemoryLayout<EventHotKeyID>.size, nil, &hotKey)
+            }
+            MainActor.assumeIsolated {
+                if hotKey.id == Shortcuts.closeID { Shortcuts.current?.onClose?() } else { Shortcuts.current?.onPress?() }
+            }
             return noErr
         }, 1, &spec, nil, nil)
         Shortcuts.current = self
+    }
+
+    /// ⌘W, taken over only while an ordinary Finder window with a bar is in front, so that the bar can go before
+    /// Finder starts animating the window away. With Quick Look, a dialog or an Info window in front,
+    /// ⌘W stays Finder's own.
+    var closeEnabled = false {
+        didSet {
+            guard closeEnabled != oldValue else { return }
+            if closeEnabled {
+                let id = EventHotKeyID(signature: OSType(0x4650_4231), id: Self.closeID)
+                RegisterEventHotKey(UInt32(kVK_ANSI_W), UInt32(cmdKey), id, GetApplicationEventTarget(), 0, &closeHotKey)
+            } else if let closeHotKey {
+                UnregisterEventHotKey(closeHotKey)
+                self.closeHotKey = nil
+            }
+        }
     }
 
     var isEnabled = false {
@@ -1344,6 +1374,15 @@ final class Controller: NSObject {
     private var polling = false
     private var lastPoll = Date.distantPast
     private var frontQueryRunning = false
+    /// Window transparency seen last time, to tell a closing window (fading out) from an opening one.
+    private var lastAlpha: [Int: Double] = [:]
+    private var closing = Set<Int>()
+    /// Windows whose close or minimize the user has just asked for; their bars stay away meanwhile.
+    private var leaving: [Int: Date] = [:]
+    /// Finder windows on screen that Finder has not been asked about yet (new, or back from the Dock), and
+    /// helper windows such as Info windows, which are never in the list; each one is asked about once.
+    private var unknownSeen = Set<Int>()
+    private var pollAgain = false
     /// Finder answers in the order it was asked. Every request gets a number, and a window remembers the number
     /// of the last navigation the bar started, so an answer asked for before that navigation cannot bring back
     /// the old folder for a moment.
@@ -1361,10 +1400,12 @@ final class Controller: NSObject {
             self, selector: #selector(activeApplicationChanged),
             name: NSWorkspace.didActivateApplicationNotification, object: nil)
         NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .leftMouseUp]) { [weak self] event in
+            if event.type == .leftMouseDown { self?.noticeWindowButton(at: NSEvent.mouseLocation) }
             // a click changes window order, a mouse-up often changes the folder shown
             self?.kick()
         }
         shortcuts.onPress = { [weak self] in self?.focusFrontBar() }
+        shortcuts.onClose = { [weak self] in self?.closeFrontWindow() }
         // a cheap check of its own, 30 times a second, so a new folder shows up right after the key press or click
         Timer.scheduledTimer(withTimeInterval: 1.0 / 30, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
@@ -1387,6 +1428,36 @@ final class Controller: NSObject {
         poll()
         kick()
         shortcuts.isEnabled = finderIsFrontmost
+    }
+
+    /// Once Finder animates a window closing or minimizing, the window server holds back every change to our
+    /// windows until the animation is over, so a bar left there would outlive its window by about half a second.
+    /// The bar therefore goes as soon as the user asks for the window to go.
+    private func hideBeforeClosing(_ id: Int) {
+        leaving[id] = Date()
+        bars[id]?.orderOut(nil)
+    }
+
+    /// A press on a Finder window's close or minimize button; the window goes when the button is released.
+    private func noticeWindowButton(at location: NSPoint) {
+        guard let finderPID else { return }
+        let screenHeight = NSScreen.screens.first?.frame.height ?? 0
+        let point = CGPoint(x: location.x, y: screenHeight - location.y)
+        guard let window = onScreenWindows().first(where: { $0.layer == 0 && $0.bounds.contains(point) }),
+              window.pid == finderPID, windows[window.id] != nil
+        else { return }
+        // the first two of the three buttons at the top left
+        let x = point.x - window.bounds.minX, y = point.y - window.bounds.minY
+        if (10...58).contains(x), (8...40).contains(y) { hideBeforeClosing(window.id) }
+    }
+
+    /// ⌘W: the bar goes first, then Finder closes the window (or the tab) as it would have.
+    private func closeFrontWindow() {
+        guard let front = onScreenWindows().first(where: { $0.pid == finderPID && $0.layer == 0 }),
+              windows[front.id] != nil
+        else { return }
+        hideBeforeClosing(front.id)
+        bridge.close(windowID: front.id) { [weak self] _ in self?.kick() }
     }
 
     /// ⌘L / ⌃L: start typing in the bar of the front Finder window.
@@ -1464,7 +1535,10 @@ final class Controller: NSObject {
     }
 
     private func poll() {
-        guard !polling else { return }
+        guard !polling else {
+            pollAgain = true
+            return
+        }
         polling = true
         lastPoll = Date()
         finderPID = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.finder").first?.processIdentifier
@@ -1484,6 +1558,10 @@ final class Controller: NSObject {
                 NSLog("FinderPathBar: listing windows failed: \(error)")
             }
             self.layout()
+            if self.pollAgain {
+                self.pollAgain = false
+                self.poll()
+            }
         }
     }
 
@@ -1542,10 +1620,30 @@ final class Controller: NSObject {
 
     private func layout() {
         var shown = Set<Int>()
+        var present = Set<Int>()
+        var top: ScreenWindow?
         if let finderPID, !windows.isEmpty {
             let entries = onScreenWindows()
+            top = entries.first { $0.pid == finderPID && $0.layer == 0 }
             for (index, entry) in entries.enumerated() where entry.pid == finderPID && entry.layer == 0 {
-                guard let window = windows[entry.id], let rect = barRect(for: window, bounds: entry.bounds) else { continue }
+                present.insert(entry.id)
+                if windows[entry.id] == nil, unknownSeen.insert(entry.id).inserted {
+                    poll()  // a window just opened or came back from the Dock: no need to wait for the next round
+                }
+                // Fading from fully shown means the window is closing some other way (⌘⌥W, a script…);
+                // its bar goes rather than wait for the window to leave the list.
+                if entry.alpha >= 1 {
+                    closing.remove(entry.id)
+                } else if let previous = lastAlpha[entry.id], entry.alpha < previous {
+                    closing.insert(entry.id)
+                }
+                lastAlpha[entry.id] = entry.alpha
+                if let asked = leaving[entry.id], Date().timeIntervalSince(asked) > 1, NSEvent.pressedMouseButtons == 0 {
+                    leaving[entry.id] = nil  // still here: the press was dragged off the button
+                }
+                guard !closing.contains(entry.id), leaving[entry.id] == nil, entry.alpha > 0.02,
+                      let window = windows[entry.id], let rect = barRect(for: window, bounds: entry.bounds)
+                else { continue }
                 shown.insert(entry.id)
                 let bar = bar(for: entry.id)
                 bar.update(path: window.path)
@@ -1555,6 +1653,10 @@ final class Controller: NSObject {
                     bar.setFrame(frame, display: true)
                     lastMove = Date()
                 }
+                // an opening window fades in, and its bar with it
+                let alpha = CGFloat(entry.alpha)
+                if bar.alphaValue != alpha { bar.alphaValue = alpha }
+                if entry.alpha < 1 { lastMove = Date() }  // follow the fade frame by frame
 
                 // A click raises the Finder window above everything on its level, the bar included, and what is
                 // under the bar would flash through. So while no other window covers the bar's spot, the bar
@@ -1575,6 +1677,12 @@ final class Controller: NSObject {
                 }
             }
         }
+        lastAlpha = lastAlpha.filter { present.contains($0.key) }
+        closing.formIntersection(present)
+        leaving = leaving.filter { present.contains($0.key) }
+        unknownSeen.formIntersection(present)
+        // ⌘W is ours only while an ordinary Finder window with its bar is the front one
+        shortcuts.closeEnabled = finderIsFrontmost && top.map { shown.contains($0.id) } == true
         for (id, bar) in bars where !shown.contains(id) {
             if bar.isVisible { debug("hide bar of \(id), known=\(windows[id] != nil)") }
             bar.orderOut(nil)
