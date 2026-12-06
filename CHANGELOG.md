@@ -2,6 +2,14 @@
 
 English first, then Czech. / Nejdřív anglicky, pak česky.
 
+## v1.4.2
+
+- When an update check cannot reach GitHub, for example because the network is not up yet right after login, it is tried again after 1, 5, 15 and 30 minutes and then every hour, instead of six hours later.
+
+Česky:
+
+- Když kontrola aktualizací nezastihne GitHub, třeba proto, že hned po přihlášení ještě nejede síť, zkusí se znovu po 1, 5, 15 a 30 minutách a pak každou hodinu, místo až za šest hodin.
+
 ## v1.4.1
 
 - Dropping files on a folder name no longer takes the keyboard away from Finder.

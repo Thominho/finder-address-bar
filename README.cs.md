@@ -158,7 +158,7 @@ Finder nejde rozšířit o skutečný řádek v panelu nástrojů, takže jde o 
 <summary><b>Aktualizace</b></summary>
 <br>
 
-Při spuštění a pak každých šest hodin se aplikace podívá na nejnovější vydání tohoto repozitáře. Když najde novější verzi, stáhne ji, ověří, že jde o stejnou aplikaci v ohlášené verzi s neporušeným podpisem, nahradí se a znovu spustí. Pokud zrovna píšete do řádku, počká.
+Při spuštění a pak každých šest hodin se aplikace podívá na nejnovější vydání tohoto repozitáře. Když se ke GitHubu nedostane, třeba hned po přihlášení, než se připojí síť, zkusí to znovu za pár minut. Když najde novější verzi, stáhne ji, ověří, že jde o stejnou aplikaci v ohlášené verzi s neporušeným podpisem, nahradí se a znovu spustí. Pokud zrovna píšete do řádku, počká.
 
 - Volba **Automaticky aktualizovat** v nabídce u ikony v řádku nabídek to vypne.
 - **Zkontrolovat aktualizace…** zkontroluje hned a řekne výsledek.

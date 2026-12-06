@@ -158,7 +158,7 @@ Finder cannot be extended with a real toolbar row, so this is a small background
 <summary><b>Updates</b></summary>
 <br>
 
-When it starts and then every six hours, the app looks at the latest release of this repository. If there is a newer version it downloads it, checks that it is the same app in the announced version with an intact signature, replaces itself and restarts. If you are typing in the bar at that moment, it waits.
+When it starts and then every six hours, the app looks at the latest release of this repository. If GitHub cannot be reached, for example right after login before the network is up, it tries again after a few minutes. If there is a newer version it downloads it, checks that it is the same app in the announced version with an intact signature, replaces itself and restarts. If you are typing in the bar at that moment, it waits.
 
 - **Update Automatically** in the menu bar icon turns this off.
 - **Check for Updates…** checks right away and tells you the result.

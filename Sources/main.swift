@@ -1781,10 +1781,16 @@ final class Updater {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
     }
 
+    /// After a check that could not reach GitHub: try again in 1, 5, 15 and 30 minutes, then hourly until one gets through.
+    /// Without this, a check that runs before the network is up (right after login) would wait six hours for the next one.
+    private static let retryDelays: [TimeInterval] = [60, 5 * 60, 15 * 60, 30 * 60, 60 * 60]
+
     /// False while the user is typing in a bar; the relaunch then waits.
     var canRestart: () -> Bool = { true }
     private var busy = false
     private var timer: Timer?
+    private var retry: Timer?
+    private var failedChecks = 0
 
     func start() {
         after(10) { [weak self] in self?.checkAutomatically() }
@@ -1797,6 +1803,33 @@ final class Updater {
         if Prefs.autoUpdate { check(manually: false) }
     }
 
+    /// No network yet, or GitHub not answering: worth another try soon. A broken download or a folder the app
+    /// cannot write to would fail again the same way, so those wait for the regular check.
+    static func isTransient(_ error: Error) -> Bool {
+        if error is URLError { return true }
+        switch error as? UpdateError {
+        case .noRelease, .download: return true
+        default: return false
+        }
+    }
+
+    private func scheduleRetry() {
+        let delay = Self.retryDelays[min(failedChecks, Self.retryDelays.count - 1)]
+        failedChecks += 1
+        retry?.invalidate()
+        retry = Timer.scheduledTimer(withTimeInterval: delay, repeats: false) { [weak self] _ in
+            MainActor.assumeIsolated { self?.checkAutomatically() }
+        }
+        NSLog("FinderPathBar: next update check in \(Int(delay / 60)) min")
+    }
+
+    /// Only a check that went all the way through resets the retries.
+    private func checkSucceeded() {
+        failedChecks = 0
+        retry?.invalidate()
+        retry = nil
+    }
+
     /// A manual check reports its result; an automatic one stays quiet.
     func check(manually: Bool) {
         guard !busy else { return }
@@ -1806,6 +1839,7 @@ final class Updater {
             do {
                 let tag = try await Self.latestTag()
                 guard Self.isNewer(tag, than: Self.currentVersion) else {
+                    checkSucceeded()
                     if manually {
                         inform(L10n.text("You have the latest version (\(Self.currentVersion)).", "Máte nejnovější verzi (\(Self.currentVersion))."))
                     }
@@ -1813,6 +1847,7 @@ final class Updater {
                 }
                 let app = try await Self.download(tag: tag)
                 try Self.replaceRunningApp(with: app)
+                checkSucceeded()
                 NSLog("FinderPathBar: updated to \(tag)")
                 if manually {
                     inform(L10n.text("Updated to \(tag). The app will restart.", "Aktualizováno na \(tag). Aplikace se znovu spustí."))
@@ -1820,6 +1855,7 @@ final class Updater {
                 restartWhenIdle()
             } catch {
                 NSLog("FinderPathBar: update failed: \(error)")
+                if Prefs.autoUpdate && Self.isTransient(error) { scheduleRetry() }
                 if manually {
                     inform(L10n.text("Could not update (\(error)).", "Aktualizace se nepovedla (\(error))."))
                 }
