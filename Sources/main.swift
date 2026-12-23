@@ -1875,7 +1875,7 @@ final class Controller: NSObject {
 // MARK: - Updates
 
 enum UpdateError: Error {
-    case noRelease, download, invalid, notWritable
+    case noRelease, download, invalid, otherDeveloper, notWritable
     case tool(String)
 }
 
@@ -2002,14 +2002,36 @@ final class Updater {
         try run("/usr/bin/ditto", ["-x", "-k", zip.path, folder.path])
         try? FileManager.default.removeItem(at: zip)
 
-        // it has to be this app, in the announced version, with an intact signature
+        // it has to be this app, in the announced version, with an intact signature of the same developer
         let app = folder.appendingPathComponent("FinderPathBar.app")
         guard let bundle = Bundle(url: app), bundle.bundleIdentifier == Bundle.main.bundleIdentifier,
               let version = bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String,
               !isNewer(tag, than: version), !isNewer(version, than: tag)
         else { throw UpdateError.invalid }
         try run("/usr/bin/codesign", ["--verify", "--deep", "--strict", app.path])
+        if let requirement = try ownRequirement() {
+            var code: SecStaticCode?
+            guard SecStaticCodeCreateWithPath(app as CFURL, [], &code) == errSecSuccess, let code,
+                  SecStaticCodeCheckValidity(code, SecCSFlags(rawValue: kSecCSCheckAllArchitectures), requirement) == errSecSuccess
+            else { throw UpdateError.otherDeveloper }
+        }
         return app
+    }
+
+    /// What macOS itself recognizes this app by: its identifier and the developer who signed it.
+    /// Nil for a copy signed ad hoc (built from source, or 1.4.3 and older), which has no developer to compare with.
+    private static func ownRequirement() throws -> SecRequirement? {
+        var code: SecStaticCode?
+        var info: CFDictionary?
+        var requirement: SecRequirement?
+        guard SecStaticCodeCreateWithPath(Bundle.main.bundleURL as CFURL, [], &code) == errSecSuccess, let code,
+              SecCodeCopySigningInformation(code, SecCSFlags(rawValue: kSecCSSigningInformation), &info) == errSecSuccess,
+              let info = info as? [CFString: Any]
+        else { throw UpdateError.otherDeveloper }
+        guard info[kSecCodeInfoTeamIdentifier] != nil else { return nil }
+        guard SecCodeCopyDesignatedRequirement(code, [], &requirement) == errSecSuccess, let requirement
+        else { throw UpdateError.otherDeveloper }
+        return requirement
     }
 
     private static func replaceRunningApp(with app: URL) throws {

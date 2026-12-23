@@ -101,7 +101,7 @@ macOS 13 nebo novější, Apple silicon i Intel. Vyvíjeno a zkoušeno jen na ma
 
 ## Další způsoby instalace
 
-[Jeden příkaz](#instalace) nahoře je nejjednodušší: nic se nesestavuje, Xcode není potřeba a macOS aplikaci neblokuje.
+[Jeden příkaz](#instalace) nahoře je nejjednodušší: nic se nesestavuje, Xcode není potřeba a nic se nikam nepřetahuje.
 
 <details>
 <summary><b>Raději stáhnout aplikaci</b></summary>
@@ -109,7 +109,7 @@ macOS 13 nebo novější, Apple silicon i Intel. Vyvíjeno a zkoušeno jen na ma
 
 1. Stáhněte **[FinderPathBar.zip](https://github.com/Thominho/finder-address-bar/releases/latest/download/FinderPathBar.zip)** a dvojklikem ho rozbalte.
 2. Přetáhněte `FinderPathBar` do složky Aplikace a otevřete ho.
-3. macOS ho napoprvé odmítne otevřít, protože aplikace není notarizovaná u Applu (k tomu je potřeba placený vývojářský účet). Otevřete **Nastavení systému → Soukromí a zabezpečení**, sjeďte dolů ke zprávě o FinderPathBar a klikněte na **Přesto otevřít**. Stačí to udělat jednou.
+3. macOS se jednou zeptá, jestli otevřít aplikaci staženou z internetu. Klikněte na **Otevřít**. Aplikace je podepsaná certifikátem Developer ID a notarizovaná u Applu.
 
 </details>
 
@@ -158,7 +158,7 @@ Finder nejde rozšířit o skutečný řádek v panelu nástrojů, takže jde o 
 <summary><b>Aktualizace</b></summary>
 <br>
 
-Při spuštění a pak každých šest hodin se aplikace podívá na nejnovější vydání tohoto repozitáře. Když se ke GitHubu nedostane, třeba hned po přihlášení, než se připojí síť, zkusí to znovu za pár minut. Když najde novější verzi, stáhne ji, ověří, že jde o stejnou aplikaci v ohlášené verzi s neporušeným podpisem, nahradí se a znovu spustí. Pokud zrovna píšete do řádku, počká.
+Při spuštění a pak každých šest hodin se aplikace podívá na nejnovější vydání tohoto repozitáře. Když se ke GitHubu nedostane, třeba hned po přihlášení, než se připojí síť, zkusí to znovu za pár minut. Když najde novější verzi, stáhne ji, ověří, že jde o stejnou aplikaci v ohlášené verzi, neporušenou a podepsanou stejným vývojářem, nahradí se a znovu spustí. Pokud zrovna píšete do řádku, počká.
 
 - Volba **Automaticky aktualizovat** v nabídce u ikony v řádku nabídek to vypne.
 - **Zkontrolovat aktualizace…** zkontroluje hned a řekne výsledek.

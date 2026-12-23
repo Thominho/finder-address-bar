@@ -101,7 +101,7 @@ macOS 13 or later, Apple silicon or Intel. Developed and tested on macOS 26 (Tah
 
 ## Other ways to install
 
-The [one command](#install) above is the easiest way: nothing to build, no Xcode, and macOS does not block the app.
+The [one command](#install) above is the easiest way: nothing to build, no Xcode, nothing to move around.
 
 <details>
 <summary><b>Download the app instead</b></summary>
@@ -109,7 +109,7 @@ The [one command](#install) above is the easiest way: nothing to build, no Xcode
 
 1. Download **[FinderPathBar.zip](https://github.com/Thominho/finder-address-bar/releases/latest/download/FinderPathBar.zip)** and double-click it to unpack.
 2. Drag `FinderPathBar` into the Applications folder and open it.
-3. macOS refuses to open it the first time, because the app is not notarized by Apple (that needs a paid developer account). Open **System Settings → Privacy & Security**, scroll down to the message about FinderPathBar and click **Open Anyway**. This is needed only once.
+3. macOS asks once whether to open an app downloaded from the internet. Click **Open**. The app is signed with a Developer ID and notarized by Apple.
 
 </details>
 
@@ -158,7 +158,7 @@ Finder cannot be extended with a real toolbar row, so this is a small background
 <summary><b>Updates</b></summary>
 <br>
 
-When it starts and then every six hours, the app looks at the latest release of this repository. If GitHub cannot be reached, for example right after login before the network is up, it tries again after a few minutes. If there is a newer version it downloads it, checks that it is the same app in the announced version with an intact signature, replaces itself and restarts. If you are typing in the bar at that moment, it waits.
+When it starts and then every six hours, the app looks at the latest release of this repository. If GitHub cannot be reached, for example right after login before the network is up, it tries again after a few minutes. If there is a newer version it downloads it, checks that it is the same app in the announced version, intact and signed by the same developer, replaces itself and restarts. If you are typing in the bar at that moment, it waits.
 
 - **Update Automatically** in the menu bar icon turns this off.
 - **Check for Updates…** checks right away and tells you the result.

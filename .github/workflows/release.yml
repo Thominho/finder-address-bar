@@ -3,6 +3,14 @@ name: Release
 # Pushing a tag such as v1.3.0 builds the app and publishes it as a GitHub release,
 # which the app's updater then installs for everyone.
 # Tags with a suffix (v1.3.0-rc1) become pre-releases, which the updater ignores.
+#
+# The app is signed with a Developer ID certificate and notarized by Apple. Repository secrets needed for that:
+#   DEVELOPER_ID_P12           Developer ID Application certificate with its private key, exported as .p12, in base64
+#   DEVELOPER_ID_P12_PASSWORD  password of that .p12
+#   NOTARY_KEY_P8              App Store Connect team API key, content of the .p8 file
+#   NOTARY_KEY_ID              ID of that key
+#   NOTARY_ISSUER_ID           issuer ID shown above the keys
+# Without them the release fails: installed copies refuse an update that is not signed by the same developer.
 on:
   push:
     tags: ["v*"]
@@ -26,8 +34,42 @@ jobs:
             exit 1
           fi
 
-      - name: Build
-        run: ./build.sh --zip
+      - name: Import the signing certificate
+        env:
+          DEVELOPER_ID_P12: ${{ secrets.DEVELOPER_ID_P12 }}
+          DEVELOPER_ID_P12_PASSWORD: ${{ secrets.DEVELOPER_ID_P12_PASSWORD }}
+        run: |
+          if [ -z "$DEVELOPER_ID_P12" ]; then
+            echo "::error::The secret DEVELOPER_ID_P12 is missing, see the top of release.yml"
+            exit 1
+          fi
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          password="$(uuidgen)"
+          echo "$DEVELOPER_ID_P12" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 3600 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          security import "$RUNNER_TEMP/cert.p12" -k "$keychain" -P "$DEVELOPER_ID_P12_PASSWORD" -T /usr/bin/codesign
+          rm "$RUNNER_TEMP/cert.p12"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$password" "$keychain" > /dev/null
+          security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+          identity="$(security find-identity -v -p codesigning "$keychain" | awk '/Developer ID Application/ {print $2; exit}')"
+          if [ -z "$identity" ]; then
+            echo "::error::DEVELOPER_ID_P12 holds no valid Developer ID Application certificate"
+            exit 1
+          fi
+          echo "SIGN_IDENTITY=$identity" >> "$GITHUB_ENV"
+
+      - name: Build, sign and notarize
+        env:
+          NOTARY_KEY_P8: ${{ secrets.NOTARY_KEY_P8 }}
+          NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
+          NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
+        run: |
+          export NOTARY_KEY="$RUNNER_TEMP/notary.p8"
+          trap 'rm -f "$NOTARY_KEY"' EXIT
+          printf '%s\n' "$NOTARY_KEY_P8" > "$NOTARY_KEY"
+          ./build.sh --notarize
 
       - name: Release notes from CHANGELOG.md
         run: |

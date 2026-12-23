@@ -2,6 +2,18 @@
 
 English first, then Czech. / Nejdřív anglicky, pak česky.
 
+## v1.4.4
+
+- **The app is signed with a Developer ID and notarized by Apple.** macOS no longer blocks it when you download it in a browser, so the trip to **Open Anyway** in System Settings is gone.
+- After this update macOS may ask once more whether FinderPathBar may control Finder. Allow it; from now on it recognizes the app across updates.
+- From this version on, the app only installs updates signed by the same developer.
+
+Česky:
+
+- **Aplikace je podepsaná certifikátem Developer ID a notarizovaná u Applu.** Když ji stáhnete v prohlížeči, macOS ji už neblokuje, takže odpadá cesta do Nastavení systému na **Přesto otevřít**.
+- Po této aktualizaci se macOS může ještě jednou zeptat, jestli smí FinderPathBar ovládat Finder. Povolte to; od teď aplikaci pozná i po aktualizaci.
+- Od této verze aplikace nainstaluje jen aktualizace podepsané stejným vývojářem.
+
 ## v1.4.3
 
 - **The address bar goes together with its window** when you close or minimize it. It used to stay on screen for about half a second after the window was gone, because while Finder animates a window away, macOS holds back every change to other apps' windows. The bar now goes the moment you press the close or minimize button, or ⌘W.
