@@ -20,7 +20,9 @@ permissions:
 
 jobs:
   release:
-    runs-on: macos-15
+    # Intel on purpose: GitHub often has no free arm64 Mac and cancels the job after 15 minutes in the queue
+    # (actions/runner-images#15291). The app is built for both processors either way.
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v5
 
