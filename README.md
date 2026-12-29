@@ -228,6 +228,10 @@ defaults delete local.finderpathbar
 
 </details>
 
+## You might also find this useful
+
+**[Universal Self-Control](https://github.com/Thominho/universal-self-control)** – one keyboard and mouse for two Macs, but the cursor keeps escaping to the other one? This menu bar app keeps them on the Mac you choose. It can also turn off the MacBook's built-in keyboard and trackpad.
+
 ---
 
 <div align="center">

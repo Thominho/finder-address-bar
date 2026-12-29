@@ -228,6 +228,10 @@ defaults delete local.finderpathbar
 
 </details>
 
+## Mohlo by se vám hodit i toto
+
+**[Universal Self-Control](https://github.com/Thominho/universal-self-control/blob/main/README.cs.md)** – máte jednu klávesnici a myš pro dva Macy a kurzor vám pořád utíká na ten druhý? Tahle aplikace v horní liště je udrží na Macu, který si vyberete. Umí i vypnout vestavěnou klávesnici a trackpad MacBooku.
+
 ---
 
 <div align="center">
